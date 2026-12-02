@@ -59,7 +59,7 @@ main{max-width:1000px;margin:0 auto;padding:32px 16px 56px;display:flex;flex-dir
    悬停：垫一层很淡的钴蓝。点开：淡蓝底加一圈钴蓝细框；干支大字和合冲的小签保留自己的底色，只加这一圈。
    「选中」是另一回事：人物、大运、流年、流月、流日是整张卡片换成钴蓝的边框，见 .pp 和 .pk。 */
 .x{font:inherit;color:inherit;background:none;border:0;border-radius:6px;padding:1px 4px;margin:-1px -4px;cursor:pointer;text-align:inherit}
-th .x,dt .x,.gods .x,.bars .x,.eyebrow .x,.qd-k .x,.qs-h .x,.qx .x,.sd-h .x,.lg .x,.qs-li .cx,.layers dt .cx{text-decoration:underline dotted var(--dot);text-underline-offset:3px}
+th .x,dt .x,.gods .x,.bars .x,.eyebrow .x,.qd-k .x,.qs-h .x,.qs-flip .x,.qx .x,.sd-h .x,.lg .x,.qs-li .cx,.layers dt .cx{text-decoration:underline dotted var(--dot);text-underline-offset:3px}
 .x.on,.hs.on,.gt-c.on{background-color:var(--accent-soft);text-decoration:none}
 .x.on,.hs.on,.gt-c.on,.glyph.on,.rel.on,.lk-t.on,.tg.on{box-shadow:0 0 0 1.5px var(--accent)}
 @media (hover:hover){
@@ -464,6 +464,7 @@ button:focus-visible,[data-x]:focus-visible,a:focus-visible{outline:2px solid va
 .qs-dm b.wood,.qx b span.wood{background:var(--wood-s)} .qs-dm b.fire,.qx b span.fire{background:var(--fire-s)} .qs-dm b.earth,.qx b span.earth{background:var(--earth-s)} .qs-dm b.metal,.qx b span.metal{background:var(--metal-s)} .qs-dm b.water,.qx b span.water{background:var(--water-s)}
 .qs-main{display:flex;flex-direction:column;gap:12px;min-width:0}
 .qs-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.qs-flip{margin:0;font-size:13px;line-height:1.6;color:var(--ink2)}      /* 强弱因为合化改记换了一档的盘，标题下面说一句不改记是多少 */
 .qs-t{font-size:24px;font-weight:700;color:var(--ink)}
 .qs-h>span{font-size:14px;color:var(--ink2);font-variant-numeric:tabular-nums}
 .qg{position:relative;max-width:560px;padding-top:22px;font-variant-numeric:tabular-nums}

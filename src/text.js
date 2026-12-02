@@ -364,16 +364,24 @@ function huaGan(ps){
 }
 function huaZhi(ps){
   const zs=ps.map(p=>p.z), has=t=>t.slice(0,3).every(z=>zs.includes(z)), at=t=>zs.map((z,i)=>i).filter(i=>t.slice(0,3).includes(zs[i]));
+  // 天干里克化神的字（keG，是第几柱）：有就不改记。这一条书里没有，是页面的做法，见下面 huaOf 上面的说明
+  const keG=to=>ps.map((p,i)=>i).filter(i=>(gEl(ps[i].g)+2)%5===to);
   const fang=SANHUI.find(has);
-  if(fang) return {ok:true,kind:'方合',tri:fang.slice(0,3).join(''),to:EL.indexOf(fang[3].slice(-1)),at:at(fang),name:fang[3]};
+  if(fang){const to=EL.indexOf(fang[3].slice(-1)), ke=keG(to);return {ok:!ke.length,kind:'方合',tri:fang.slice(0,3).join(''),to,at:at(fang),name:fang[3],keG:ke};}
   const ju=SANHE.find(has);
   if(ju){
     const w=ju[1], hit=zs.map((z,i)=>i).filter(i=>zs[i]===w).flatMap(i=>[i-1,i+1].filter(k=>k>=0&&k<4&&Z_CHONG[zs[k]+w]).map(k=>[i,k]));
-    return {ok:!hit.length,kind:'局合',tri:ju.slice(0,3).join(''),to:EL.indexOf(ju[3][0]),at:at(ju),name:ju[3],wang:w,chong:hit.length?zs[hit[0][1]]:''};
+    const to=EL.indexOf(ju[3][0]), ke=hit.length?[]:keG(to);      // 已经作冲不作合的，不用再看天干
+    return {ok:!hit.length&&!ke.length,kind:'局合',tri:ju.slice(0,3).join(''),to,at:at(ju),name:ju[3],wang:w,chong:hit.length?zs[hit[0][1]]:'',keG:ke};
   }
   const half=SANHE.find(t=>zs.includes(t[1])&&(zs.includes(t[0])||zs.includes(t[2])));
   return {ok:false,kind:'',half:half?half.slice(0,3).filter(z=>zs.includes(z)).join(''):'',halfName:half?half[3]:''};
 }
+/* 地支合局、会方也查天干：四个天干里有克化神的字，就不改记。
+   来历：2026-12-03 用户贴来一份复核，一张三合金局、天干透着两个火的盘，四个地支（连加倍的月支）整块改记成金，从 22 分身弱翻成 45 分身强，
+   喜用整个反过来，和同一页的调候、打分法、《千里命稿》看强弱的三条依据都对不上。《千里命稿》只在天干的化气格讲「不见克化神的字」，
+   地支的局合、方合没有这一条；摆给用户看过，用户说「改，查天干」。所以这是页面自己定的规则，解释里照实写明。
+   只看有没有克化神的天干，不看它有没有被合住、被克住（化气格那几种转败为成不套到这里），日干也算在四个天干里 */
 function huaOf(ps){
   const gan=huaGan(ps), zhi=huaZhi(ps), moves=[];
   if(gan.ok){gan.pair.forEach(i=>moves.push({pos:'干',i,to:gan.to}));gan.more.forEach(([a,b,h])=>{moves.push({pos:'干',i:a,to:h});moves.push({pos:'干',i:b,to:h});});}
@@ -462,6 +470,21 @@ function xiOf(dm,ps,hua){
 const xiWhy=x=>x.lean?`${HELP} ${x.help} 分，在 25 分和 30 分之间，强弱居中，分不出该扶还是该抑；喜用照用神取`:`${HELP} ${x.help} 分，算身${x.tier}`;
 const xiNow=()=>memo('xi',()=>xiOf(DM,NATAL,true));
 const qsNow=()=>memo('qs',()=>qsOf(DM,NATAL,true)), huaNow=()=>nlNow().hua;
+/* 合化改记前后对照。有改记的盘才有：a 是不改记的强弱计分和喜用，b 是改记以后的（页面用的）；flip 是归的类变了（身弱、强弱居中、身强之间换了一档）。
+   改记是「化」和「不化」两档的事，没有中间：分数正好跨过 25 分、30 分两道线的盘，强弱和喜用全看这一局算不算化。
+   原来页面只写改记以后的结果，看不出来。2026-12-03 用户贴来一份复核，指出一张三合金局的盘从身弱翻成了身强，照这一条补上 */
+const TIER={强:'身强',弱:'身弱',间:'强弱居中'};
+const huaFlip=()=>memo('huaflip',()=>{
+  if(!huaNow().moves.length) return null;
+  const a=qsOf(DM,NATAL,false), b=qsNow(), xa=xiOf(DM,NATAL,false), xb=xiNow();
+  return {a,b,xa,xb,flip:a.tier!==b.tier};
+});
+/* 一句话：不改记是多少分、算什么，改记以后是多少分、算什么；归的类变了的，喜用也写出来 */
+function huaFlipSay(){
+  const f=huaFlip(); if(!f) return '';
+  const one=(r,x)=>`${HELP} ${r.help} 分，${TIER[r.tier]}`+(f.flip?`，扶抑的喜用是${elNames(x.xi)}`:'');
+  return `不改记，${one(f.a,f.xa)}；改记以后，${one(f.b,f.xb)}。`+(f.flip?'这张盘的强弱和喜用，全看这一局算不算化。':'归的类没有变。');
+}
 /* 用神（扶抑）：照任铁樵《滴天髓阐微》「体用」一节的注，按强弱计分定的强弱取。yongPick 是纯计算，yongOf 喂它数。
    cat 是五类各多少分（五行能量），下标是对日主的关系：0 同我（比肩、劫财）、1 我生（食神、伤官）、2 我克（正财、偏财）、
    3 克我（正官、七杀）、4 生我（正印、偏印），都不算日主自己那一笔（合化以后它在哪一行就从哪一行减）。el 是这五行的全部分数，含日主自己。
@@ -1034,7 +1057,12 @@ function duizhaoRow(){
     :d.el.length?`两行没有相同的天干。五行相同的有${elSay}。`:'两行没有相同的天干，也没有相同的五行。';
   const fu=d.side.filter(x=>x.fu).map(x=>gN(x.g)), ke=d.side.filter(x=>!x.fu).map(x=>gN(x.g));
   const sides=[fu.length?`${fu.join('、')}帮扶日主`:'',ke.length?`${ke.join('、')}克泄日主`:''].filter(Boolean).join('，');
-  return {k:'三行对照',dd:`${a}，调候一行点到${ts}`+(hit?`，${hit}`:'')+`。强弱一行归到${qrName(r)}；照它的分法，${sides}`,t:'三行对照',p:[
+  // 调候点到的字，在扶抑取的喜用里算喜用还是算忌：两家各取各的，相反的时候要说出来（2026-12-03 复核：调候指向金水为用，扶抑却把金水算忌，页面没有提示）
+  const x=xiNow(), inXi=th.filter(s2=>x.xi&&x.xi.includes(gEl(s2))).map(gN), inJi=th.filter(s2=>x.ji&&x.ji.includes(gEl(s2))).map(gN);
+  const fy=!th.length||!x.xi?'':inJi.length&&!inXi.length?`调候点到的${inJi.join('、')}，在「喜忌」一页扶抑的那一块都算忌，两家相反`
+    :inXi.length&&!inJi.length?`调候点到的${inXi.join('、')}，也在扶抑的喜用里`
+    :inXi.length?`调候点到的字里，${inXi.join('、')}在扶抑的喜用里，${inJi.join('、')}算忌`:'';
+  return {k:'三行对照',dd:`${a}，调候一行点到${ts}`+(hit?`，${hit}`:'')+`。强弱一行归到${qrName(r)}；照它的分法，${sides}`+(fy?`。${fy}`:''),t:'三行对照',p:[
     ['是什么','强弱参考、格局参考、调候参考三行各照一本书走了一遍，入手的地方不同：《千里命稿》看强弱，《子平真诠》从月令定格局，《穷通宝鉴》按季节看调候。这一行把三行各自落在哪些字上摆在一起，只看重合不重合。'],
     ['格局和调候',(fixed?`格局一行从月令${g.mz}出发，落在${gs}上。`:`格局一行归在${cls}一类时，用神要在别处另取，要找的是天干上的财、正官、七杀、食神和伤官。这张盘的天干上`+(gj.length?`有${gs}。`:'一个也没有。'))
       +`调候一行照《穷通宝鉴》论${c.mon}的${DMN}，点到${ts}。`+hitLong],
@@ -1709,16 +1737,18 @@ function huaRow(){
     :g.ok?`${pairTx}，化${EL[g.to]}，两干改记${EL[g.to]}`+(g.more.length?`；成了化气格，${g.more.map(([a,b2,t])=>`${at(a)}、${at(b2)}也化${EL[t]}`).join('，')}`:'')
     :`${pairTx}，${why[g.why]}，不化`;
   const zd=z.ok?`${z.tri}${z.kind==='方合'?'三会':'三合'}${z.name}，这几个地支改记${EL[z.to]}`
+    :z.kind&&z.keG&&z.keG.length?`${z.tri}${z.kind==='方合'?'三会':'三合'}${z.name}，天干有克${EL[z.to]}的${z.keG.map(at).join('、')}，不改记`
     :z.kind==='局合'?`${z.tri}三合${z.name}，旺支${z.wang}被${z.chong}紧贴冲着，作冲不作合`
     :z.half?`只有${z.half}两支，是半合，不改记`:'没有三支全的三合、三会';
   const keTx=(g.keG||[]).map(at).concat((g.keZ||[]).map(i=>`${P[i]}支${ps[i].z}`)).join('、');
   const here=(g.has?`天干：${gd}。`+(g.why==='因克而破'?`克化神的是${keTx}，照书叫因克而破。`:'')+(g.rescue.length?`转败为成：${g.rescue.join('；')}。`:''):`天干：${gd}。`)
     +`地支：${zd}。`+(h.moves.length?`改记以后，五行能量是${[0,1,2,3,4].map(e=>`${EL[e]} ${nlNow().sum[e]} 分`).join('、')}。`:'这张盘没有改记，五行能量照原来的算法。');
-  return {k:'合化',dd:`天干：${gd}；地支：${zd}`,t:'合化',p:[
+  const f=huaFlip(), fd=f?`。强弱计分不改记是 ${f.a.help} 分，改记以后 ${f.b.help} 分`+(f.flip?`，从${TIER[f.a.tier]}变成${TIER[f.b.tier]}`:''):'';
+  return {k:'合化',dd:`天干：${gd}；地支：${zd}${fd}`,t:'合化',p:[
     ['是什么','天干五合、地支三合三会，合成以后可能化成另一种五行，化出来的那一行叫化神。合化成立的字，这一页的五行能量改记到化神，强弱计分、喜用、用神都跟着变。不成立的只合不化，分数照旧。'],
     ['天干',`照《千里命稿》：${q('ql_h1')}，${q('ql_h2')}。要和日干紧贴（月干或时干），生在化神当令的月份（例如${q('ql_h3')}），四柱不见克化神的字。外格篇把这样的盘叫化气格，又列了被克、被妒、被别的合化所克三种破格，和几种转败为成，页面照着核对。成了化气格，${q('ql_h6')}。`],
-    ['地支',`照《千里命稿》补充篇：六合${q('ql_z1')}，不改记；三会、三合要三支全，中间${q('ql_z2')}；三会${q('ql_z5')}；三合的${q('ql_z3')}；${q('ql_z4')}。两支里有旺支的半合，书里说力量仅次于三支全，页面不改记。`],
-    ['这张盘',here],
+    ['地支',`照《千里命稿》补充篇：六合${q('ql_z1')}，不改记；三会、三合要三支全，中间${q('ql_z2')}；三会${q('ql_z5')}；三合的${q('ql_z3')}；${q('ql_z4')}。两支里有旺支的半合，书里说力量仅次于三支全，页面不改记。一局里同一个字有两个的，书里说不算妒合，${q('ql_z6')}，页面两个都改记。另有一条是页面自己定的，书里没有：四个天干里有克化神的字，地支这一局就不改记。书里只在天干的化气格讲不见克化神的字；地支合局不查的话，月支加倍的分数会整块挪走，天干明明克着它，强弱却能整个翻过来。`],
+    ['这张盘',here+huaFlipSay()],
     ['冲、刑、害、破',`这四样不改分数，书里没有说增减多少。冲，《千里命稿》只讲谁胜谁负、远近轻重：${q('ql_c1')}；年支和时支相冲${q('ql_c2')}；辰戌丑未相冲${q('ql_c3')}。刑，${q('ql_x1')}；害，${q('ql_x2')}。任铁樵说${q('tc_xing')}，${q('tc_hai')}，${q('tc_po')}。`],
     ['别家',`徐乐吾的评注比《千里命稿》严：${q('zj_h1')}照它，成了化气格，别的天干也不化。`],
     ['注意',`化气格是外格，就是正格以外的特殊格局。《千里命稿》说${q('ql_h4')}，喜忌跟着化神走；「强弱」一页的强弱和「喜忌」一页的扶抑照原来的日干算，遇到化气格只能对照着看。「喜忌」一页的用神照任铁樵《滴天髓阐微》以化神为体，化神有余取泄它的，不足取生它、助它的。分数怎么改是照书里的规则落下来的，书里没有给分数。`]]};

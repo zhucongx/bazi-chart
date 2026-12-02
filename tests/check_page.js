@@ -873,6 +873,11 @@ people.forEach((id, pi) => {
     const hz = zs => JSON.parse(ev(`JSON.stringify(huaZhi(${JSON.stringify(mkCols(zs.split('').map((z, i) => '甲乙丙丁'[i] + z)))}))`));
     const zc = [hz('亥卯丑未'), hz('亥卯酉未'), hz('卯亥未酉'), hz('寅卯申辰'), hz('亥卯午申'), hz('亥丑卯子')];
     eq('合化：三合三支全就改记（隔一个字也算），旺支被紧贴的冲着作冲不作合，冲不紧贴仍作合，三会见冲仍作合，半合不改记', zc.map(r => [r.ok, r.kind, r.to ?? null]), [[true, '局合', 0], [false, '局合', 0], [true, '局合', 0], [true, '方合', 0], [false, '', null], [true, '方合', 4]]);
+    // 也查天干：木局、东方木遇到天干有庚、辛，水的方局遇到戊、己，都不改记；旺支已经被冲开的不用再看天干
+    const hz2 = ps => JSON.parse(ev(`JSON.stringify(huaZhi(${JSON.stringify(mkCols(ps.split(' ')))}))`));
+    eq('合化：三合、三会三支全，四个天干里有克化神的字就不改记，记下是哪几柱；没有的照旧改记',
+      [hz2('庚亥 乙卯 丙丑 丁未'), hz2('甲亥 乙卯 丙丑 辛未'), hz2('甲寅 乙卯 庚申 丁辰'), hz2('甲亥 己丑 丙卯 戊子'), hz2('庚亥 乙卯 丙酉 丁未'), hz2('甲亥 乙卯 丙丑 丁未')].map(r => [r.ok, r.kind, r.keG]),
+      [[false, '局合', [0]], [false, '局合', [3]], [false, '方合', [2]], [false, '方合', [1, 3]], [false, '局合', []], [true, '局合', []]]);
     const raw = JSON.parse(ev(`JSON.stringify(nlScore(${JSON.stringify(mkCols('戊辰 壬戌 甲辰 己巳'.split(' ')))}).sum)`)), hua = JSON.parse(ev(`JSON.stringify(nlScoreHua(${JSON.stringify(mkCols('戊辰 壬戌 甲辰 己巳'.split(' ')))}).sum)`));
     eq('合化改记：甲己化土的盘，日干甲的 5 分从木改记到土，别的不动，总数还是 60', [hua[0] - raw[0], hua[2] - raw[2], hua.reduce((a, b) => a + b, 0), [1, 3, 4].every(e => hua[e] === raw[e])], [-5, 5, 60, true]);
   }
@@ -2239,6 +2244,37 @@ console.log('分享链接');
   w2.document.getElementById('pp-save').dispatchEvent(new w2.MouseEvent('click', { bubbles: true }));
   eq('保存来自链接的人以后清掉网址里的 #，刷新不再重走一遍链接', [w2.location.hash, w2.eval('!!P.temp'), w2.eval('!!P.local')], ['', false, true]);
   dom2.window.close();
+}
+
+console.log('合化改记前后对照');
+{
+  // 合化改记是「化」和「不化」两档的事：分数跨过 25、30 两道线的盘，强弱和喜用全看这一局算不算化，页面要把两种都写出来。
+  // 反例是一个虚构的出生时间：地支三合全、天干没有克化神的字，不改记 33 分身强，改记以后 22 分身弱；调候点到的字在扶抑里都算忌。2026-12-03 用户贴来的复核指出原来页面只写改记以后的
+  const vc3 = new VirtualConsole(), errs3 = []; vc3.on('jsdomError', e => errs3.push(e.message));
+  const dom3 = new JSDOM(fs.readFileSync(FILE, 'utf8'), { runScripts: 'dangerously', virtualConsole: vc3, pretendToBeVisual: true, url: 'https://bazi.test/#n=甲&g=f&b=1985-01-21T08:12&lon=120' });
+  const w3 = dom3.window, d3 = w3.document, e3 = c => w3.eval(c), row3 = k => { const dt = [...d3.querySelectorAll('dt')].find(x => txt(x) === k); return dt ? txt(dt.nextElementSibling) : ''; };
+  const a = JSON.parse(e3('JSON.stringify(qsOf(DM,NATAL,false))')), b = JSON.parse(e3('JSON.stringify(qsOf(DM,NATAL,true))')), T = { 强: '身强', 弱: '身弱', 间: '强弱居中' };
+  const xa = e3('elNames(xiOf(DM,NATAL,false).xi)'), xb = e3('elNames(xiOf(DM,NATAL,true).xi)'), say = e3("X('kv|合化')").p.filter(Boolean).find(x => x[0] === '这张盘')[1];
+  eq('反例本身：地支三合全，改记前后强弱换了一档，喜用正相反', [e3('huaNow().zhi.ok') && e3('huaNow().zhi.keG.length') === 0, a.tier !== b.tier, a.help !== b.help, xa !== xb, errs3], [true, true, true, true, []]);
+  eq('「合化」一行、强弱卡片、喜忌卡片都写出不改记是多少分、算什么，喜用会换成什么',
+    [row3('合化').includes(`强弱计分不改记是 ${a.help} 分，改记以后 ${b.help} 分，从${T[a.tier]}变成${T[b.tier]}`), txt(d3.querySelector('.qs-flip') || d3.body).includes(`不改记是 ${a.help} 分，${T[a.tier]}`),
+      [...d3.querySelectorAll('#xi .sub')].some(x => txt(x).includes(`不改记的话是${T[a.tier]}（${a.help} 分），喜用换成${xa}`)), say.includes(`扶抑的喜用是${xa}`) && say.includes(`扶抑的喜用是${xb}`) && say.includes('全看这一局算不算化')], [true, true, true, true]);
+  ok('「三行对照」一行：调候点到的字在扶抑里都算忌的，写明两家相反', row3('三行对照').includes('两家相反'));
+  // 地支合局也查天干：四个天干里有克化神的字就不改记（页面自己定的，用户 2026-12-03 说「改，查天干」）。虚构的出生时间：巳酉丑三合全，月干克金
+  e3("openLink('#n=乙&g=f&b=1973-05-25T08:08&lon=120')");
+  const z3 = JSON.parse(e3('JSON.stringify(huaNow().zhi)')), stems3 = e3('NATAL.map(p=>p.g).join("")'), ke3 = [...stems3].map((g, i) => (e3(`gEl(${JSON.stringify(g)})`) + 2) % 5 === z3.to ? i : -1).filter(i => i >= 0);
+  eq('地支三合三支全、天干有克化神的字：不改记，「合化」一行写出是哪个天干，分数和不算合化的一样，也没有前后对照',
+    [z3.kind, z3.ok, z3.keG, ke3.length > 0, e3('huaNow().moves.length'), e3('JSON.stringify(nlScoreHua(NATAL).sum)===JSON.stringify(nlScore(NATAL).sum)'), /天干有克.的.+，不改记/.test(row3('合化')), row3('合化').includes('强弱计分不改记是'), !!d3.querySelector('.qs-flip')],
+    ['局合', false, ke3, true, 0, true, true, false, false]);
+  ok('「合化」的解释写明查天干这一条是页面自己定的、书里没有', /页面自己定的，书里没有/.test(e3("X('kv|合化')").p.filter(Boolean).find(x => x[0] === '地支')[1]));
+  dom3.window.close();
+  // 页面自带的每一位：有改记的才写前后对照；归的类没有变的不在卡片上多说
+  const off3 = [];
+  people.forEach((id, i) => { pick(i);
+    const mv = ev('huaNow().moves.length') > 0, f = ev('huaFlip()'), flip = !!(f && f.flip), dt = [...d.querySelectorAll('dt')].find(x => txt(x) === '合化'), dd = dt ? txt(dt.nextElementSibling) : '';
+    if (dd.includes('强弱计分不改记是') !== mv || !!d.querySelector('.qs-flip') !== flip || [...d.querySelectorAll('#xi .sub')].some(x => txt(x).includes('不改记的话是')) !== flip) off3.push([id, mv, flip]); });
+  pick(0);
+  eq('页面自带的每一位：有改记的「合化」一行才写前后的分数，强弱换了档的才在两张卡片上提示', off3, []);
 }
 
 // ---------- 5. 每一个可点的解释都有内容 ----------

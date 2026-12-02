@@ -864,6 +864,7 @@ function renderQs(){
   $('qs').innerHTML=`<div class="qs-dm"><span>日主</span><b class="${gCls(DM)} cx" data-x="kv|日主" role="button" tabindex="0">${DM}</b><small>${yy(DM)}${EL[de]}</small></div>`
     +`<div class="qs-main">`
     +`<div class="qs-h"><h3>${xb('x','kv|强弱计分','强弱计分')}</h3><b class="qs-t">${({强:'身强',弱:'身弱',间:'强弱居中'})[r.tier]}</b><span>${HELP} ${r.help} 分，满分 ${W} 分</span></div>`
+    +(huaFlip()&&huaFlip().flip?`<p class="qs-flip">这个分数是合化改记以后的。不改记是 ${huaFlip().a.help} 分，${TIER[huaFlip().a.tier]}：这张盘的强弱全看这一局算不算化，见上面${xb('x','kv|合化','「合化」')}一行。</p>`:'')
     +gauge
     +`<div class="qt-row">${tile('日主自己',pt.self,`日干${DM}`+(pt.meFrom!==undefined?`，合化改记${EL[(nlNow().items.find(x=>x.i===2&&x.j===0)||{}).e]}`:''),'self')}${tile('月支',pt.yue,`${NATAL[1].z}，分数加倍`,'yue')}${tile('另外三个地支',pt.zhi,'年支、日支、时支','zhi')}${tile('三个天干',pt.gan,'年干、月干、时干','gan')}</div>`
     +`<ul class="qs-li">${pt.items.length?pt.items.map(it=>`<li><span class="cx" data-x="${it.pos==='干'?'g':'h'}|${it.k}|${it.ch}" role="button" tabindex="0">${qsSay(it)}</span></li>`).join(''):`<li>除了日主自己，八个字里没有${EL[de]}和${EL[se]}</li>`}</ul>`
@@ -884,7 +885,8 @@ function renderXi(){
   const ys=y.yong!==null?YONG_SHEN.map(([nm,f],j)=>blk(nm,j?y.shen[f]:y.yong)).join('')
     :y.pair?`<div class="qx"><span>${xb('x','ys|用神','用神')}</span><b>${els(y.pair.map(k=>(de+k)%5))}</b><small>${y.pair.map(k=>CAT[k][0]).join('、')}</small></div>`
     :`<div class="qx"><span>${xb('x','ys|用神','用神')}</span><b class="no">不定</b></div>`;
-  $('xi').innerHTML=`<div class="xi-g"><h4>扶抑的喜用和忌<small>照强弱计分：身弱扶它，身强抑它</small></h4><div class="xi-r">${fy}</div>${fySub}</div>`
+  const hf=huaFlip(), flipSub=hf&&hf.flip?`<p class="sub">这是合化改记以后的结果。不改记的话是${TIER[hf.a.tier]}（${hf.a.help} 分），喜用换成${elNames(hf.xa.xi)}：两种算法正相反，全看这一局算不算化，见「强弱」一页的「合化」一行。</p>`:'';
+  $('xi').innerHTML=`<div class="xi-g"><h4>扶抑的喜用和忌<small>照强弱计分：身弱扶它，身强抑它</small></h4><div class="xi-r">${fy}</div>${fySub}${flipSub}</div>`
     +`<div class="xi-g"><h4>用神<small>照任铁樵《滴天髓阐微》的注，再分出喜神、忌神、仇神、闲神</small></h4><div class="xi-r">${ys}</div><p class="sub">${yongSay()}</p></div>`;
 }
 /* 「强弱」一页最上面的四张卡片：得令、得地、得势、得气（数据在 text.js 的 sideFour）。每张是标题（点开看解释）、判语、一排小格子、一句话。
