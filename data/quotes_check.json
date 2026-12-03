@@ -1,7 +1,7 @@
 {
  "checked": "2026-12-03",
- "total": 1838,
- "hash": 2992181316,
+ "total": 1871,
+ "hash": 3443883352,
  "sources": {
   "dts": {
    "book": "《滴天髓》",
@@ -87,7 +87,7 @@
   },
   "qlmg": {
    "book": "《千里命稿》",
-   "quotes": 51,
+   "quotes": 72,
    "pages": [
     "https://www.iwzbz.com/artical/pcbook/v2/3_1_3_4.html",
     "https://www.iwzbz.com/artical/pcbook/v2/3_1_3_8.html",
@@ -108,11 +108,14 @@
   },
   "dtcw": {
    "book": "《滴天髓阐微》",
-   "quotes": 14,
+   "quotes": 26,
    "pages": [
     "https://www.iwzbz.com/artical/pcbook/v2/3_1_7_10.html",
     "https://www.iwzbz.com/artical/pcbook/v2/3_1_7_15.html",
-    "https://www.iwzbz.com/artical/pcbook/v2/3_1_7_47.html"
+    "https://www.iwzbz.com/artical/pcbook/v2/3_1_7_47.html",
+    "https://www.iwzbz.com/artical/pcbook/v2/3_1_7_48.html",
+    "https://www.iwzbz.com/artical/pcbook/v2/3_1_7_50.html",
+    "https://www.iwzbz.com/artical/pcbook/v2/3_1_7_52.html"
    ]
   },
   "zpzq": {

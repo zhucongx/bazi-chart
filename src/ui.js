@@ -474,7 +474,7 @@ function renderYsMap(){
     meSet.add(u);
   }else if(y.pair){
     const ps=y.pair.map(k=>(de+k)%5);
-    [0,1,2,3,4].forEach(e=>{const isY=ps.includes(e); role[e]=isY?'用神':'其余'; xkey[e]=isY?'ys|用神':'xe|'+e; sub[e]=isY?'两类用神之一':EL[e]; if(isY) meSet.add(e);});
+    [0,1,2,3,4].forEach(e=>{const isY=ps.includes(e); role[e]=isY?'用神':'其余'; xkey[e]=isY?'ys|用神':'xe|'+e; sub[e]=isY?(y.cong?'从格的用神':'两类用神之一'):EL[e]; if(isY) meSet.add(e);});
   }else{
     [0,1,2,3,4].forEach(e=>{role[e]=EL[e]; xkey[e]='xe|'+e; sub[e]=sum[e]+' 分';});
   }
@@ -484,6 +484,7 @@ function renderYsMap(){
     +`</svg>`;
   $('note-ysmap').textContent=y.yong!==null
     ?`用神放在最上面，五行照相生的次序排成一圈：实线是相生，虚线是相克，箭头指向被生、被克的一方。圈旁边的小字是它和用神的关系，圈填多少照五行能量。点一个圈，看任铁樵的原文。`
+    :y.cong?`这张盘归${y.cong}，用神照从格取（${y.pair.map(k=>EL[(de+k)%5]).join('、')}），图里加粗标出这几行；从格的盘不分喜神、忌神、仇神、闲神。实线是相生，虚线是相克，圈填多少照五行能量。`
     :`这张盘照任铁樵的注取了两类用神（${y.pair.map(k=>EL[(de+k)%5]).join('、')}），图里加粗标出这两行；两类用神分不出喜神、忌神、仇神、闲神。实线是相生，虚线是相克，圈填多少照五行能量。`;
 }
 /* 六亲一页的六亲生克推演示意图：以日主为中心，按《渊海子平》的生克链路画出六亲位置和盘内有无 */
@@ -800,8 +801,8 @@ function renderSy(){
   $('sy').innerHTML=L.rows.map((r,i)=>tr(r,i>0)).join('')+tr(L.tot,false,'sum');
   // 图例：选择器小卡底下的条照哪一种看法（三个按钮：用神不定的盘不能照用神，两种相加要扶抑的喜用和用神都定了），算进去的几种五行；两种相加时两种各列一遍
   const off={fy:'',ys:yb0=>yb0.canYs?'':'这张盘的用神不定',sum:yb0=>yb0.canSum?'':x.xi?'这张盘的用神不定':'这张盘扶抑取不了喜用'};
-  const yb=yunBasis(), seg=`<span class="seg inl" role="group" aria-label="小卡底下的条照哪一种看法">${MAP_OPTS.yun.map(([v,l])=>{const t=off[v]&&off[v](yb);return `<button type="button" data-map="yun:${v}" aria-pressed="${yb.mode===v}"${t?` disabled title="${t}"`:''}>${l}</button>`;}).join('')}</span>`;
-  const chips=w=>w.map(e=>`<span class="${ELC[e]}"><i></i>${EL[e]}</span>`).join(''), lyXi=xb('x','xi','喜用（扶抑）'), lyYs=xb('x','ys|用神',yb.mode==='ys'?yb.name:yb.mode==='sum'?yb.parts[1].name:'用神和喜神');
+  const yb=yunBasis(), seg=`<span class="seg inl" role="group" aria-label="小卡底下的条照哪一种看法">${MAP_OPTS.yun.map(([v,l])=>{const t=off[v]&&off[v](yb);return `<button type="button" data-map="yun:${v}" aria-pressed="${yb.mode===v}"${t?` disabled title="${t}"`:''}>${v==='fy'&&x.cong?'从格的喜用':l}</button>`;}).join('')}</span>`;
+  const chips=w=>w.map(e=>`<span class="${ELC[e]}"><i></i>${EL[e]}</span>`).join(''), lyXi=xb('x','xi',`喜用（${XN()}）`), lyYs=xb('x','ys|用神',yb.mode==='ys'?yb.name:yb.mode==='sum'?yb.parts[1].name:'用神和喜神');
   const grp=h=>`<span class="lg-g">${h}</span>`;      // 名字和它的色块排在一起，窄屏换行时不拆开
   const what=yb.mode==='sum'?grp(lyXi+chips(yb.parts[0].want))+grp('<span>加上</span>'+lyYs+chips(yb.parts[1].want))
     :grp((yb.mode==='ys'?lyYs:x.xi?lyXi:'<span>不定喜用，画帮日主的</span>')+chips(yb.want));
@@ -837,7 +838,7 @@ function renderGjz(){
   const grp=(c,title)=>{const yes=r.list.filter(o=>o.c===c&&o.st!=='无'), no=r.list.filter(o=>o.c===c&&o.st==='无');
     return `<tr class="gjz-h"><th colspan="4" scope="colgroup">${title}</th></tr>`+yes.map(row).join('')+(no.length?`<tr class="gjz-no"><td colspan="4">这张盘没有：${no.map(o=>xb('x','gjz|'+o.n,o.n)).join('、')}</td></tr>`:'');};
   $('gjz').innerHTML=grp('成','书里算成格的')+grp('败','书里算败格的')
-    +`<tr class="gjz-no"><td colspan="4">${xb('x','kv|从格','从格')}在「强弱」一页另有一行，这张盘${congNow().ok?'合':'不合'}那一行核对的条件。</td></tr>`;
+    +`<tr class="gjz-no"><td colspan="4">${xb('x','kv|从格','从格')}在「强弱」一页另有一行，那一行把这张盘${congNow().ok?'归'+congNow().kind:'不归从格'}。</td></tr>`;
   $('note-gjz').innerHTML=paras(noteGjz());
 }
 /* 格局一页的成败救应表（标签「成败救应」下面）：照这张盘归的格（一个或两个），把「论用神成败救应」的各条按成、败、带忌、救应分四段列出来。
@@ -878,16 +879,17 @@ function renderXi(){
   const x=xiNow(), y=yongNow(), de=gEl(DM), els=a=>a.map(e=>`<span class="${ELC[e]} cx" data-x="xe|${e}" role="button" tabindex="0">${ic(e)}${EL[e]}</span>`).join('');      // 字块能点：这一行五行在两套取法里各是什么（xe|）
   const fy=x.xi?`<div class="qx"><span>${xb('x','xi','喜用')}</span><b>${els(x.xi)}</b></div><div class="qx"><span>${xb('x','ji','忌')}</span><b>${els(x.ji)}</b></div>`
     :`<div class="qx"><span>${xb('x','xi','喜用')}</span><b class="no">不定</b></div>`;
-  const fySub=`<p class="sub">${x.lean?`「强弱」一页的强弱计分 ${x.help} 分，在 25 分和 30 分之间，强弱居中，分不出该扶还是该抑。喜用照「用神」那一块${yongNow().pair?'取，其余三行算忌':'的用神和喜神取，忌照忌神和仇神取'}。`:x.xi?`照「强弱」一页的强弱计分，这张盘身${x.tier}（${HELP} ${x.help} 分）。扶抑一家说身弱扶它、身强抑它，喜用就是这样取的。`:`「强弱」一页的强弱计分在 25 分和 30 分之间，这种算法没有说这一段算强还是算弱，扶抑取不了喜用。`}${congNow().ok?'这张盘合「强弱」一页「从格」一行核对的条件，照从格的书，喜忌和这里正好相反。':''}${huaNow().gan.ok?'这张盘合「强弱」一页「合化」一行核对的化气格条件，照《千里命稿》化气格喜生助化神，和这里的扶抑不同；「用神」那一块照任铁樵以化神为体。':''}点「喜用」看依据和别家的取法。</p>`;
+  const fySub=x.cong?`<p class="sub">「强弱」一页的${xb('x','kv|从格','「从格」')}一行把这张盘归${x.cong}，喜用照从格取，不扶日主，顺着盘里最旺的一方：照书喜${congEl(CONG_XJ[x.cong].xi)}，忌${congEl(CONG_XJ[x.cong].ji)}。不归从格、照扶抑的话，这张盘算${TIER[x.fy.tier]}（${HELP} ${x.help} 分），喜用会是${elNames(x.fy.xi)}。点「喜用」看依据。</p>`
+    :`<p class="sub">${x.lean?`「强弱」一页的强弱计分 ${x.help} 分，在 25 分和 30 分之间，强弱居中，分不出该扶还是该抑。喜用照「用神」那一块${yongNow().pair?'取，其余三行算忌':'的用神和喜神取，忌照忌神和仇神取'}。`:x.xi?`照「强弱」一页的强弱计分，这张盘身${x.tier}（${HELP} ${x.help} 分）。扶抑一家说身弱扶它、身强抑它，喜用就是这样取的。`:`「强弱」一页的强弱计分在 25 分和 30 分之间，这种算法没有说这一段算强还是算弱，扶抑取不了喜用。`}${huaNow().gan.ok?'这张盘合「强弱」一页「合化」一行核对的化气格条件，照《千里命稿》化气格喜生助化神，和这里的扶抑不同；「用神」那一块照任铁樵以化神为体。':''}点「喜用」看依据和别家的取法。</p>`;
   // 用神那一块：用神、喜神、忌神、仇神、闲神各一格，字块是五行，底下写是哪两个十神。
   // 强弱未定、用神取了印和比劫两类的盘（y.pair）：一格里两种五行，分不出喜神、忌神，那几格不画
   const blk=(nm,k)=>`<div class="qx"><span>${xb('x','ys|'+nm,nm)}</span><b>${els([(de+k)%5])}</b><small>${CAT[k][0]}</small></div>`;
   const ys=y.yong!==null?YONG_SHEN.map(([nm,f],j)=>blk(nm,j?y.shen[f]:y.yong)).join('')
     :y.pair?`<div class="qx"><span>${xb('x','ys|用神','用神')}</span><b>${els(y.pair.map(k=>(de+k)%5))}</b><small>${y.pair.map(k=>CAT[k][0]).join('、')}</small></div>`
     :`<div class="qx"><span>${xb('x','ys|用神','用神')}</span><b class="no">不定</b></div>`;
-  const hf=huaFlip(), flipSub=hf&&hf.flip?`<p class="sub">这是合化改记以后的结果。不改记的话是${TIER[hf.a.tier]}（${hf.a.help} 分），喜用换成${elNames(hf.xa.xi)}：两种算法正相反，全看这一局算不算化，见「强弱」一页的「合化」一行。</p>`:'';
-  $('xi').innerHTML=`<div class="xi-g"><h4>扶抑的喜用和忌<small>照强弱计分：身弱扶它，身强抑它</small></h4><div class="xi-r">${fy}</div>${fySub}${flipSub}</div>`
-    +`<div class="xi-g"><h4>用神<small>照任铁樵《滴天髓阐微》的注，再分出喜神、忌神、仇神、闲神</small></h4><div class="xi-r">${ys}</div><p class="sub">${yongSay()}</p></div>`;
+  const hf=huaFlip(), flipSub=hf&&hf.flip?`<p class="sub">这是合化改记以后的结果。不改记的话是${TIER[hf.a.tier]}（${hf.a.help} 分），${x.cong?`照扶抑喜用是${elNames(hf.xa.xi)}，${congOf(DM,NATAL,false).ok?'':'也不归从格'}`:`喜用换成${elNames(hf.xa.xi)}：两种算法正相反`}，全看这一局算不算化，见「强弱」一页的「合化」一行。</p>`:'';
+  $('xi').innerHTML=`<div class="xi-g"><h4>${x.cong?'从格的喜用和忌<small>照「强弱」一页的「从格」一行：顺着盘里最旺的一方</small>':'扶抑的喜用和忌<small>照强弱计分：身弱扶它，身强抑它</small>'}</h4><div class="xi-r">${fy}</div>${fySub}${flipSub}</div>`
+    +`<div class="xi-g"><h4>用神<small>${y.cong?'这张盘归了从格，照从格取：喜的几类并列':'照任铁樵《滴天髓阐微》的注，再分出喜神、忌神、仇神、闲神'}</small></h4><div class="xi-r">${ys}</div><p class="sub">${yongSay()}</p></div>`;
 }
 /* 「强弱」一页最上面的四张卡片：得令、得地、得势、得气（数据在 text.js 的 sideFour）。每张是标题（点开看解释）、判语、一排小格子、一句话。
    小格子帮日主的（有根、帮扶、气盛）垫日主那一行五行的淡底，得令一张是旺相休囚死五格，日主落在哪一格就垫哪一格 */

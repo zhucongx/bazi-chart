@@ -28,6 +28,9 @@ const baseArg = process.argv.indexOf('--base');
 const BASE = baseArg > 0 ? path.resolve(process.argv[baseArg + 1]) : ROOT;
 const PEOPLE = baseArg > 0 ? path.join(BASE, 'people') : path.join(ROOT, 'people');
 const FILE = path.join(BASE, 'index.html');
+// 各种从格喜哪几类、忌哪几类十神（0 比肩和劫财、1 食神和伤官、2 正财和偏财、3 正官和七杀、4 正印和偏印），所从的一类在最前面。
+// 从财、从杀、从儿、从旺、从强照《千里命稿》外格篇，从势照任铁樵「从象」一节的注；和页面的 CONG_XJ 分开写
+const CONG_WANT = { 从财: [[2, 1], [0, 4]], 从杀: [[3, 2], [4, 0]], 从儿: [[1, 2], [4, 3]], 从旺: [[0, 4], [3, 2]], 从强: [[4, 0], [1, 2, 3]], 从势: [[2, 3, 1], [0, 4]] };
 const readJSON = (f, fallback) => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : fallback;
 if (!fs.existsSync(FILE)) { console.log(`找不到 ${path.relative(ROOT, FILE)}，先运行 python3 tools/build.py`); process.exit(1); }
 const expected = readJSON(path.join(BASE, 'data', 'expected.json'), {});
@@ -173,7 +176,7 @@ console.log('五行能量和强弱计分');
   // 随便取一批四柱：一共 60 分；另写一遍照表加的算法，逐项对照
   const G10 = '甲乙丙丁戊己庚辛壬癸', Z12 = '子丑寅卯辰巳午未申酉戌亥', elG = g => Math.floor(G10.indexOf(g) / 2);
   const rnd = rng(20261114), mzSeen = new Set(), dgSeen = new Set();
-  const bad = [], seen = {};
+  const bad = [], seen = {}; let congAll = 0, congOk = 0;
   const helpOf = (dm, sum) => sum[elG(dm)] + sum[(elG(dm) + 4) % 5];
   const monthEl = z => ({ 辰: 0, 未: 1, 戌: 3, 丑: 4 })[z] !== undefined ? ({ 辰: 0, 未: 1, 戌: 3, 丑: 4 })[z] : ev(`zEl(${JSON.stringify(z)})`);
   for (let it = 0; it < 4000; it++) {
@@ -207,17 +210,41 @@ console.log('五行能量和强弱计分');
     }
     const xi = JSON.parse(ev(`JSON.stringify(xiOf(${JSON.stringify(dm)},${JSON.stringify(mkCols(ps))}))`));
     if (JSON.stringify([xi.xi, xi.ji]) !== JSON.stringify([xiWant, jiWant]) || xi.lean !== (tier === '间') || (tier === '间') !== (help > 25 && help < 30)) bad.push([ps.join(' '), '喜用', xi, xiWant, jiWant]);
-    // 从格的条件：年、月、时三个天干和四个地支里藏的天干，一个比肩、劫财、正印、偏印也没有；根是藏在地支里和日主同类的
+    // 从格。最严的真从条件：年、月、时三个天干和四个地支里藏的天干，一个比肩、劫财、正印、偏印也没有；根是藏在地支里和日主同类的
     let helpN = 0, rootN = 0;
     ps.forEach((x, i) => { if (i !== 2 && ok(elG(x[0]))) helpN++; Object.keys(asMap(TABLE[x[1]])).forEach(h => { if (ok(elG(h))) helpN++; if (elG(h) === elG(dm)) rootN++; }); });
     const cg = JSON.parse(ev(`JSON.stringify(congOf(${JSON.stringify(dm)},${JSON.stringify(mkCols(ps))}))`));
-    if (cg.helps.length !== helpN || cg.roots.length !== rootN || cg.ok !== (helpN === 0)) bad.push([ps.join(' '), '从格', cg, { helpN, rootN }]);
-    seen[helpN === 0 ? '从格的条件合' : rootN ? '有根' : '没有根、有别的帮手'] = 1;
+    if (cg.helps.length !== helpN || cg.roots.length !== rootN || cg.strict !== (helpN === 0)) bad.push([ps.join(' '), '从格', cg, { helpN, rootN }]);
+    seen[helpN === 0 ? '真从的条件合' : rootN ? '有根' : '没有根、有别的帮手'] = 1;
+    // 从格的归类：照「从格」一行写的三条另算一遍。只比没有合化改记的盘（改记的由下面典籍的命例核对）。表里每个地支第一个藏干是本气
+    if (!ev(`huaOf(${JSON.stringify(mkCols(ps))}).moves.length`)) {
+      const rl = e => (e - elG(dm) + 5) % 5, c5 = [0, 1, 2, 3, 4].map(k => want[(elG(dm) + k) % 5]); c5[0] -= 5;
+      const zc5 = ps.map(x => rl(elG(TABLE[x[1]][0]))), gc5 = [0, 1, 3].map(i => rl(elG(ps[i][0]))), hp = r => r === 0 || r === 4, h5 = c5[0] + c5[4];
+      let kd = '';
+      if ([...gc5, ...zc5].every(hp)) kd = c5[4] > c5[0] ? '从强' : '从旺';
+      else if (h5 <= 11 && !zc5.includes(0) && !hp(zc5[1])) {
+        const mx = Math.max(c5[1], c5[2], c5[3]); let k = [3, 2, 1].find(j => c5[j] === mx);
+        if (Math.min(c5[1], c5[2], c5[3]) >= 12) kd = '从势';
+        else { if (k === 2 && !gc5.includes(2)) { if (gc5.includes(3) && c5[3] >= c5[2] * .6) k = 3; else if (gc5.includes(1) && c5[1] >= c5[2] * .6) k = 1; } kd = ['', '从儿', '从财', '从杀'][k]; }
+      }
+      const tr = kd && kd !== '从旺' && kd !== '从强' ? ([...gc5, ...zc5].some(hp) ? '假' : '真') : '';
+      if (cg.kind !== kd || cg.ok !== !!kd || cg.tier !== tr || cg.help !== h5) bad.push([ps.join(' '), '从格归类', [cg.kind, cg.tier, cg.help], [kd, tr, h5]]);
+      seen[kd || '不归从格'] = 1; if (tr) seen[tr + '从'] = 1; if (cg.via) seen[cg.via] = 1;
+      // 页面用的喜用和用神（带合化算的那一种）：归了从格的照从格的书，别的和上面照扶抑另算的一样。CONG_WANT 是从书里另抄的一份
+      const xu = JSON.parse(ev(`JSON.stringify(xiOf(${JSON.stringify(dm)},${JSON.stringify(mkCols(ps))},true))`)), yu = JSON.parse(ev(`JSON.stringify(yongOf(${JSON.stringify(dm)},${JSON.stringify(mkCols(ps))},true))`));
+      const cw = kd ? CONG_WANT[kd] : null, toEl = a => a.map(k => (elG(dm) + k) % 5), srt = a => a.slice().sort().join();
+      if (kd ? !(xu.cong === kd && srt(xu.xi) === srt(toEl(cw[0])) && srt(xu.ji) === srt(toEl(cw[1])) && yu.cong === kd && yu.yong === null && srt(yu.pair) === srt(cw[0]) && yu.pair[0] === cw[0][0] && JSON.stringify([xu.fy.xi, xu.fy.ji]) === JSON.stringify([xiWant, jiWant]))
+        : !(xu.cong === undefined && yu.cong === undefined && JSON.stringify([xu.xi, xu.ji]) === JSON.stringify([xiWant, jiWant]))) bad.push([ps.join(' '), '从格的喜用', xu, yu, kd]);
+      congAll++; if (kd) congOk++;
+    }
     const kind = help >= 30 ? '30 分以上' : help > 25 ? '26 到 29 分' : help === 25 ? (mHelp ? '25 分、月支帮日主' : '25 分、月支不帮') : '25 分以下';
     seen[kind] = (seen[kind] || 0) + 1;
   }
-  eq('4000 组随机的四柱：五行的分数和照表另算的一致，一共都是 60 分；强弱计分的归类、拆开的四块、扶抑取的喜用、从格的条件，都和照书里的话另算的一致', bad.slice(0, 3), []);
-  eq('随机的四柱里从格的三种情形都碰到了：合条件的、有根的、没有根但有别的帮手的', ['从格的条件合', '有根', '没有根、有别的帮手'].filter(k => !seen[k]), []);
+  eq('4000 组随机的四柱：五行的分数和照表另算的一致，一共都是 60 分；强弱计分的归类、拆开的四块、扶抑取的喜用、真从的条件、从格的归类、归了从格以后换的喜用和用神，都和照书里的话另算的一致', bad.slice(0, 3), []);
+  eq('随机的四柱里真从条件的三种情形都碰到了：合条件的、有根的、没有根但有别的帮手的', ['真从的条件合', '有根', '没有根、有别的帮手'].filter(k => !seen[k]), []);
+  eq('随机的四柱里从格的各种归类都碰到了：从财、从杀、从儿、从势、从旺、不归从格，真从和假从，财生杀和食神伤官生财两处例外', ['从财', '从杀', '从儿', '从势', '从旺', '不归从格', '真从', '假从', '财生杀', '食神和伤官生财'].filter(k => !seen[k]), []);
+  // 「从格」的解释里写随机的盘大约一成合页面的三条：没有合化改记的随机四柱里数一数，在 7% 到 14% 之间
+  ok(`随机的四柱里归从格的大约一成（${congOk}/${congAll}）`, congOk / congAll > .07 && congOk / congAll < .14);
   eq('随机的四柱里五种情形都碰到了：30 分以上、26 到 29 分、正好 25 分（月支帮和不帮）、25 分以下', ['30 分以上', '26 到 29 分', '25 分、月支帮日主', '25 分、月支不帮', '25 分以下'].filter(k => !seen[k]), []);
   eq('随机的四柱里十二个月支、十个日干都碰到了', [mzSeen.size, dgSeen.size], [12, 10]);
 }
@@ -838,19 +865,50 @@ people.forEach((id, pi) => {
   const noteAt = k => ['kv', 'kv-qr', 'kv-gj', 'kv2'].filter(b => inBox(b, k));
   eq('手写另加的行跟着它插在哪一行后面进哪一页，没写插在哪里的在喜忌一页', ['试一', '试二', '试三', '试四'].map(noteAt), [['kv'], ['kv-gj'], ['kv2'], ['kv-qr']]);
   ev("P.notes=window.__notes;delete window.__notes;MEMO={};renderPerson();");
-  // 从格一行：在强弱一页，写的合不合和 congOf 一致；喜忌一页只在合的时候提一句
+  // 从格一行：在强弱一页，写的归不归和 congOf 一致；喜忌一页只在归从格的时候提一句
   const congDD = () => txt($('kv-qr').querySelector('[data-x="kv|从格"]').closest('dt').nextElementSibling);
-  eq('从格一行在强弱一页「强弱参考」的下面，写的合不合和另算的一致，喜忌一页不提', [inBox('kv-qr', '从格'), congDD().startsWith(ev('congNow().ok') ? '合：' : '不合：'), txt($('xi')).includes('从格')], [true, true, ev('congNow().ok')]);
-  // 一张合条件的虚构的盘：甲木日主，四柱里没有木和水。在 1900 到 2100 年里找一天
+  eq('从格一行在强弱一页「强弱参考」的下面，写的归不归和另算的一致；不归的，喜忌一页的两块照扶抑和任铁樵的注', [inBox('kv-qr', '从格'), congDD().startsWith(ev('congNow().ok') ? '归' + ev('congNow().kind') : '不归从格：'), txt($('xi')).includes('从格的喜用和忌'), txt($('xi')).includes('扶抑的喜用和忌')], [true, true, ev('congNow().ok'), !ev('congNow().ok')]);
+  // 典籍里的命例：《千里命稿》外格篇六个（两个和任铁樵的重复），《滴天髓阐微》「从象」十个、「假从」五个、「顺局」九个，一共 28 个。
+  // 第二项是书里的归类，第三项是页面认不认得出。认不出的五个写死在这里，原因记在 docs/取法约定.md：有根、帮身的字多，或者是页面没有的从气
+  const CONG_CASES = [
+    ['戊戌 丙辰 乙未 丙戌', '从财', 1], ['壬寅 壬寅 庚寅 戊寅', '从财', 1], ['丙寅 庚寅 壬午 乙巳', '从财', 1], ['丁卯 壬寅 庚午 丙戌', '从杀', 1], ['辛巳 辛丑 乙酉 乙酉', '从杀', 1],
+    ['癸卯 乙卯 甲寅 乙亥', '从旺', 1], ['丙午 甲午 丙午 甲午', '从旺', 1], ['癸酉 癸亥 庚申 丁亥', '从气', 0], ['丙戌 壬辰 癸巳 甲寅', '从势', 1], ['癸酉 乙丑 丙申 丙申', '从势', 1],
+    ['癸巳 乙卯 己亥 癸酉', '从杀', 1], ['丁丑 壬寅 丙申 壬辰', '从杀', 0], ['乙卯 己卯 戊辰 癸亥', '从杀', 0], ['丁卯 丙寅 辛亥 庚寅', '从杀', 1], ['癸亥 乙卯 己未 丁卯', '从杀', 1],
+    ['丁卯 壬寅 癸卯 丙辰', '从儿', 1], ['丁巳 癸卯 癸卯 丙辰', '从儿', 1], ['己未 丁丑 丙戌 戊戌', '从儿', 1], ['己未 辛未 丙戌 戊戌', '从儿', 1], ['甲午 丁丑 甲午 丙寅', '从儿', 0],
+    ['辛丑 辛丑 戊申 壬子', '从儿', 0], ['庚子 庚辰 戊申 辛酉', '从儿', 1], ['壬寅 辛亥 辛亥 壬辰', '从儿', 1], ['壬子 辛亥 辛卯 辛卯', '从儿', 1],
+    ['庚戌 乙酉 丙申 己丑', '从财', 1], ['戊申 辛酉 丁巳 辛丑', '从财', 1], ['戊戌 辛酉 乙酉 乙酉', '从杀', 1], ['壬子 癸卯 甲子 甲子', '从强', 1]];
+  const congGot = CONG_CASES.map(([b]) => ev(`congOf(${JSON.stringify(b.split(' ')[2][0])},${JSON.stringify(mkCols(b.split(' ')))}).kind`));
+  eq('从格：典籍里的 28 个命例，23 个认得出、归类和书里一样，认不出的是写死的那 5 个', CONG_CASES.map(([b, k, y], i) => [b, congGot[i]]), CONG_CASES.map(([b, k, y]) => [b, y ? k : '']));
+  eq('从格：认得出的命例，页面用的喜用都换成了从格的', CONG_CASES.filter(c => c[2]).map(([b]) => ev(`xiOf(${JSON.stringify(b.split(' ')[2][0])},${JSON.stringify(mkCols(b.split(' ')))},true).cong`)), CONG_CASES.filter(c => c[2]).map(c => c[1]));
+  const egSay = ev("X('kv|从格')").p.filter(Boolean).find(x => x[0] === '对不上的')[1];
+  eq('「从格」的解释里写的命例个数和这里数的一样，也写明几个数是页面照命例调的', [ev('CONG_EG.n'), ev('CONG_EG.hit'), egSay.includes(`${CONG_CASES.length} 个命例核对：${CONG_CASES.filter(c => c[2]).length} 个认得出`), /页面照典籍的命例调出来的，书里没有给数/.test(egSay)], [CONG_CASES.length, CONG_CASES.filter(c => c[2]).length, true, true]);
+  // 一张归从格的虚构的盘：甲木日主，四柱里没有木和水。在 1900 到 2100 年里找一天
   const congInfo = ev(`(()=>{for(const b of ['丙午 戊戌 甲戌 庚午','丙午 戊戌 甲午 庚午','丙午 丁酉 甲戌 己巳','丙午 丁酉 甲午 庚午']){const ds=datesOf(b.split(' '));if(ds.length) return JSON.stringify(Object.assign({id:'cong-test',name:'从格',gender:'男'},ds[0]));}return 'null';})()`);
   const keepP = ev('sel.p');
   ev(`PEOPLE.push(chartOf(${congInfo}));usePerson(PEOPLE.length-1);`);
-  eq('一张合从格条件的虚构的盘：从格一行写「合」，喜忌一页在扶抑的喜用下面说照从格喜忌相反', [congInfo !== 'null', ev('congNow().ok'), congDD().startsWith('合：'), txt($('xi')).includes('照从格的书，喜忌和这里正好相反')], [true, true, true, true]);
+  // 归了从格的盘，喜用、用神和大运流年的评分都跟着照从格取（2026-12-03 用户说「跟着换」）
+  const cgN = JSON.parse(ev('JSON.stringify(congNow())')), deC = ev('gEl(DM)'), cgEl = ks => ks.map(k => ev(`EL[${(deC + k) % 5}]`));
+  const CW = CONG_WANT[cgN.kind] || [[], []];
+  const xiC = JSON.parse(ev('JSON.stringify(xiNow())')), yoC = JSON.parse(ev('JSON.stringify(yongNow())')), qxC = [...$('xi').querySelectorAll('.xi-g')].map(g => [...g.querySelectorAll('.qx')].map(q => [txt(q.querySelector('span')), [...q.querySelectorAll('b .cx')].map(txt).join('')]));
+  eq('一张归从格的虚构的盘：从格一行写归哪一类、照书喜什么忌什么',
+    [congInfo !== 'null', cgN.ok, cgN.strict, congDD().startsWith('归' + cgN.kind), cgEl(CW[0]).every(e => congDD().split('忌')[0].includes(e))], [true, true, true, true, true]);
+  eq('归了从格的盘：喜用和忌照从格的书取，用神是喜的几类并列、所从的一类在最前面，照扶抑会取什么留着对照',
+    [xiC.cong, xiC.xi, xiC.ji, yoC.cong, yoC.yong, yoC.pair, xiC.fy.xi.join() !== xiC.xi.join()], [cgN.kind, CW[0].map(k => (deC + k) % 5), CW[1].map(k => (deC + k) % 5), cgN.kind, null, CW[0], true]);
+  eq('归了从格的盘：喜忌一页两块的标题、格子里的五行、说明都照从格，写明照扶抑会是什么；「喜用」「忌」的解释标着从格',
+    [txt($('xi').querySelector('h4')).startsWith('从格的喜用和忌'), qxC[0], qxC[1], txt($('xi')).includes(`把这张盘归${cgN.kind}，喜用照从格取`), txt($('xi')).includes(`照扶抑的话，这张盘算${{ 强: '身强', 弱: '身弱', 间: '强弱居中' }[xiC.tier]}`),
+      ev("X('xi')").t.startsWith('喜用（从格） · '), ev("X('ji')").t.startsWith('忌（从格） · '), ev("X('xi')").p.filter(Boolean).some(x => x[0] === '照扶抑'), ev("X('ys|用神')").p.filter(Boolean).find(x => x[0] === '这张盘')[1].includes(`这张盘归${cgN.kind}`)],
+    [true, [['喜用', cgEl(CW[0]).join('')], ['忌', cgEl(CW[1]).join('')]], [['用神', cgEl(CW[0]).join('')]], true, true, true, true, true, true]);
+  // 大运的评分：每一步带来的 13 分里从格的喜用占几分，照表另加一遍；图例的按钮改叫「从格的喜用」
+  const dyC = JSON.parse(ev('JSON.stringify(P.dayun.map(o=>[o.gz,xiPillar(o.gz).score,nlSum(nlPillar({k:"",g:o.gz[0],z:o.gz[1],dyn:true},false))]))'));
+  eq('归了从格的盘：八步大运小卡底下的条照从格的喜用算，图例里的按钮叫「从格的喜用」',
+    [ev('yunBasis().mode'), dyC.map(([gz, v]) => [gz, v]), txt($('sy-lg').querySelector('[data-map="yun:fy"]')), txt($('sy-lg')).includes('喜用（从格）')],
+    ['fy', dyC.map(([gz, v, sum]) => [gz, xiC.xi.reduce((a, e) => a + sum[e], 0)]), '从格的喜用', true]);
   ev(`PEOPLE.pop();usePerson(${keepP});`);
+  eq('换回原来的人：图例的按钮改回「扶抑的喜用」', txt($('sy-lg').querySelector('[data-map="yun:fy"]')), ev('xiNow().cong') ? '从格的喜用' : '扶抑的喜用');
   // 喜忌一页的「忌」和「喜用」一样能点，打开的是忌自己的解释，五行和格子里列的相同
   const jiBtn = $('xi').querySelector('[data-x="ji"]');
   if (jiBtn) { ev('closeSheet()'); click(jiBtn); }
-  eq('喜忌一页的「忌」也能点开解释，标题里的五行就是格子里列的忌', ev('xiNow().ji') ? [!!jiBtn, !$('sheet').hidden, txt($('sheet-t')).replace('忌（扶抑） · ', ''), ev('X("ji").p.length')] : [!!jiBtn], ev('xiNow().ji') ? [true, true, ev("elNames(xiNow().ji)"), 4] : [false]);
+  eq('喜忌一页的「忌」也能点开解释，标题里的五行就是格子里列的忌', ev('xiNow().ji') ? [!!jiBtn, !$('sheet').hidden, txt($('sheet-t')).replace(/^忌（(扶抑|从格)） · /, ''), ev('X("ji").p.length')] : [!!jiBtn], ev('xiNow().ji') ? [true, true, ev("elNames(xiNow().ji)"), 4] : [false]);
   ev('closeSheet()');
   {
     // 四项里的话和它们指的那几行一致；阴阳照另算的结果
@@ -873,11 +931,11 @@ people.forEach((id, pi) => {
     const hz = zs => JSON.parse(ev(`JSON.stringify(huaZhi(${JSON.stringify(mkCols(zs.split('').map((z, i) => '甲乙丙丁'[i] + z)))}))`));
     const zc = [hz('亥卯丑未'), hz('亥卯酉未'), hz('卯亥未酉'), hz('寅卯申辰'), hz('亥卯午申'), hz('亥丑卯子')];
     eq('合化：三合三支全就改记（隔一个字也算），旺支被紧贴的冲着作冲不作合，冲不紧贴仍作合，三会见冲仍作合，半合不改记', zc.map(r => [r.ok, r.kind, r.to ?? null]), [[true, '局合', 0], [false, '局合', 0], [true, '局合', 0], [true, '方合', 0], [false, '', null], [true, '方合', 4]]);
-    // 也查天干：木局、东方木遇到天干有庚、辛，水的方局遇到戊、己，都不改记；旺支已经被冲开的不用再看天干
+    // 也查天干：木局、东方木遇到年、月、时干有庚、辛，水的方局遇到戊、己，都不改记；日干不算，被紧贴的天干合住的不算；旺支已经被冲开的不用再看天干
     const hz2 = ps => JSON.parse(ev(`JSON.stringify(huaZhi(${JSON.stringify(mkCols(ps.split(' ')))}))`));
-    eq('合化：三合、三会三支全，四个天干里有克化神的字就不改记，记下是哪几柱；没有的照旧改记',
-      [hz2('庚亥 乙卯 丙丑 丁未'), hz2('甲亥 乙卯 丙丑 辛未'), hz2('甲寅 乙卯 庚申 丁辰'), hz2('甲亥 己丑 丙卯 戊子'), hz2('庚亥 乙卯 丙酉 丁未'), hz2('甲亥 乙卯 丙丑 丁未')].map(r => [r.ok, r.kind, r.keG]),
-      [[false, '局合', [0]], [false, '局合', [3]], [false, '方合', [2]], [false, '方合', [1, 3]], [false, '局合', []], [true, '局合', []]]);
+    eq('合化：三合、三会三支全，年、月、时干里有克化神的字就不改记，记下是哪几柱；日干不算，被紧贴的天干合住的不算；没有的照旧改记',
+      [hz2('庚亥 丁卯 丙丑 丁未'), hz2('庚亥 乙卯 丙丑 丁未'), hz2('甲亥 乙卯 丁丑 辛未'), hz2('甲亥 乙卯 丙丑 辛未'), hz2('甲寅 乙卯 庚申 丁辰'), hz2('甲亥 己丑 丙卯 戊子'), hz2('庚亥 丁卯 丙酉 丁未'), hz2('甲亥 乙卯 丙丑 丁未')].map(r => [r.ok, r.kind, r.keG]),
+      [[false, '局合', [0]], [true, '局合', []], [false, '局合', [3]], [true, '局合', []], [true, '方合', []], [false, '方合', [3]], [false, '局合', []], [true, '局合', []]]);
     const raw = JSON.parse(ev(`JSON.stringify(nlScore(${JSON.stringify(mkCols('戊辰 壬戌 甲辰 己巳'.split(' ')))}).sum)`)), hua = JSON.parse(ev(`JSON.stringify(nlScoreHua(${JSON.stringify(mkCols('戊辰 壬戌 甲辰 己巳'.split(' ')))}).sum)`));
     eq('合化改记：甲己化土的盘，日干甲的 5 分从木改记到土，别的不动，总数还是 60', [hua[0] - raw[0], hua[2] - raw[2], hua.reduce((a, b) => a + b, 0), [1, 3, 4].every(e => hua[e] === raw[e])], [-5, 5, 60, true]);
   }
@@ -977,11 +1035,26 @@ people.forEach((id, pi) => {
     else if (q.tier === '弱') yW = topOf([3, 1, 2]) === 2 ? 0 : 4;
     else if (q.tier === '强') yW = catRel[4] >= catRel[0] ? 2 : 1;      // 一样重照先说的印多
     else { const k = topOf([3, 2, 1]); if (k === 3) yW = 1; else if (k === 2) pW = [4, 0]; else yW = catRel[4] >= catRel[0] ? 2 : 1; }      // 食伤最重借身强的两条：印重取财，比劫重取食伤
+    // 从格：照「从格」一行写的三条，拿上面另算的分数（带合化改记）再归一遍类，和页面的 congOf 分开写。归了的，喜用、忌、用神照从书里另抄的 CONG_WANT 取（2026-12-03 用户说「跟着换」）
+    const HIDP = JSON.parse(ev('JSON.stringify(HID)')), rlP = e => (e - de + 5) % 5, hpP = r => r === 0 || r === 4;
+    const zcP = ps4.map(([g, z], i) => rlP(mvZ[i] ?? elOf[HIDP[z][0]])), gcP = [0, 1, 3].map(i => rlP(elOf[ps4[i][0]])), helpP = catRel[0] + catRel[4];
+    let kdP = '';
+    if (!hg0.ok) {
+      if ([...gcP, ...zcP].every(hpP)) kdP = catRel[4] > catRel[0] ? '从强' : '从旺';
+      else if (helpP <= 11 && !zcP.includes(0) && !hpP(zcP[1])) {
+        const mx = Math.max(catRel[1], catRel[2], catRel[3]); let k = [3, 2, 1].find(j => catRel[j] === mx);
+        if (Math.min(catRel[1], catRel[2], catRel[3]) >= 12) kdP = '从势';
+        else { if (k === 2 && !gcP.includes(2)) { if (gcP.includes(3) && catRel[3] >= catRel[2] * .6) k = 3; else if (gcP.includes(1) && catRel[1] >= catRel[2] * .6) k = 1; } kdP = ['', '从儿', '从财', '从杀'][k]; }
+      }
+    }
+    eq('从格：这张盘归不归、归哪一类，和照三条另算的一致', [ev('congNow().kind'), ev('xiNow().cong') || '', ev('yongNow().cong') || ''], [kdP, kdP, kdP]);
+    if (kdP) { yW = null; pW = CONG_WANT[kdP][0].slice(); }
+    const XNW = kdP ? '从格' : '扶抑';
     const yOffs = yW === null ? [] : elRel[yW] > 12 ? [0, 1, 3, 4, 2] : [0, 4, 2, 3, 1], CATN = JSON.parse(ev('JSON.stringify(CAT.map(c=>c[0]))'));
     // 扶抑取的喜用和忌：身弱、身强各两组；强弱居中照上面另算的用神取，一类用神的是用神和喜神、忌神和仇神，两类用神的是这两类和其余三行
     const RE = k => (de + k) % 5, restEls = [RE(1), RE(2), RE(3)], lean = q.tier === '间';
-    const xiWant = !lean ? (q.tier === '强' ? restEls : [se, de]) : yW !== null ? [RE(yW), RE(yW + yOffs[1])] : pW.map(RE);
-    const jiWant = !lean ? (q.tier === '强' ? [se, de] : restEls) : yW !== null ? [RE(yW + yOffs[2]), RE(yW + yOffs[3])] : [se, de, ...restEls].filter(e => !xiWant.includes(e));
+    const xiWant = kdP ? CONG_WANT[kdP][0].map(RE) : !lean ? (q.tier === '强' ? restEls : [se, de]) : yW !== null ? [RE(yW), RE(yW + yOffs[1])] : pW.map(RE);
+    const jiWant = kdP ? CONG_WANT[kdP][1].map(RE) : !lean ? (q.tier === '强' ? [se, de] : restEls) : yW !== null ? [RE(yW + yOffs[2]), RE(yW + yOffs[3])] : [se, de, ...restEls].filter(e => !xiWant.includes(e));
     eq('强弱分析：扶抑取的喜用，身弱是印和比劫，身强是食伤、财、官杀；在两条线之间强弱居中，喜用照用神取，写明照的是「用神」那一块；卡片上的喜用和忌和另算的一致', [JSON.parse(ev('JSON.stringify([xiNow().xi,xiNow().ji])')), [...$('xi').querySelectorAll('.qx')].slice(0, 2).map(n => txt(n.querySelector('b'))), txt($('xi').querySelector('.sub')).includes('喜用照「用神」那一块')], [[xiWant, jiWant], [xiWant.map(e => ELN[e]).join(''), jiWant.map(e => ELN[e]).join('')], lean]);
     const yBlocks = [...$('xi').querySelectorAll('.qx')].slice(2).map(n => [txt(n.querySelector('span')), txt(n.querySelector('b')), n.querySelector('small') ? txt(n.querySelector('small')) : '']);
     eq('喜忌一页的用神那一排：用神照另算的取，喜神、忌神、仇神、闲神照有余、不足分，字块是五行，底下写着两个十神；取了两类时一块里两种五行，没有喜神那几块', [JSON.parse(ev('JSON.stringify([yongNow().yong,yongNow().pair])')), yBlocks],
@@ -991,7 +1064,7 @@ people.forEach((id, pi) => {
       const tiles = [...$('xi').querySelectorAll('.qx b span')], roleOf = e => { const k = (e - de + 5) % 5; return pW ? (pW.includes(k) ? '用神' : '') : yW === null ? '' : ['用神', '喜神', '忌神', '仇神', '闲神'][yOffs.findIndex(o => (yW + o) % 5 === k)]; };
       const xeBad = tiles.filter(t => {
         const a = (t.dataset.x || '').split('|'), e = +a[1], r = a[0] === 'xe' && t.getAttribute('role') === 'button' && t.getAttribute('tabindex') === '0' && ELN[e] === txt(t) ? ev(`X(${JSON.stringify(t.dataset.x)})`) : null;
-        return !(r && r.t === [ELN[e], xiWant.includes(e) ? '喜用（扶抑）' : '忌（扶抑）', roleOf(e)].filter(Boolean).join(' · ') && r.p[0][0] === '含义' && r.p.map(x => x[0]).join() === '含义,扶抑,用神,这张盘');
+        return !(r && r.t === [ELN[e], xiWant.includes(e) ? `喜用（${XNW}）` : jiWant.includes(e) || !kdP ? `忌（${XNW}）` : '', roleOf(e)].filter(Boolean).join(' · ') && r.p[0][0] === '含义' && r.p.map(x => x[0]).join() === `含义,${XNW},用神,这张盘`);
       }).map(t => t.dataset.x + ' ' + txt(t));
       eq('喜忌一页的五行字块都能点：一格一个按钮，标题里的喜用、忌和用神的名目和另算的一致', [tiles.length > 0, xeBad], [true, []]);
     }
@@ -1088,7 +1161,8 @@ people.forEach((id, pi) => {
     const segWant = sum => { let helped = false, gapped = false; return order.map((e, j) => { if (!sum[e]) return null; const gap = j >= 2 && helped && !gapped; if (j < 2) helped = true; if (gap) gapped = true; return [ELCN[e], sum[e], gap]; }).filter(Boolean); };
     // 选择器里每张小卡底下一条：这一柱 13 分里喜用（不定时是帮日主的一组）的分数，一段一种五行，后面写着分数。原来是计分一页的四排柱子
     const pillarSum = gz => { const sum = [0, 0, 0, 0, 0]; sum[elOf[gz[0]]] += 5; JSON.parse(ev(`JSON.stringify(nlOf(${JSON.stringify(gz[1])}))`)).forEach(([h, n]) => { sum[elOf[h]] += n; }); return sum; };
-    const tier = ev('qsNow().tier'), want = tier === '强' ? [(de + 1) % 5, (de + 2) % 5, (de + 3) % 5] : tier === '弱' ? [se, de] : JSON.parse(ev('JSON.stringify(xiNow().xi)'));      // 小卡的条照扶抑的喜用；强弱居中的照用神取，那几行在上面另算核对过
+    const kdQ = ev('xiNow().cong') || '';      // 归了从格的：上面已经和另算的归类、喜用逐项对过，这里直接取
+    const tier = ev('qsNow().tier'), want = kdQ ? JSON.parse(ev('JSON.stringify(xiNow().xi)')) : tier === '强' ? [(de + 1) % 5, (de + 2) % 5, (de + 3) % 5] : tier === '弱' ? [se, de] : JSON.parse(ev('JSON.stringify(xiNow().xi)'));      // 小卡的条照扶抑的喜用；强弱居中的照用神取，那几行在上面另算核对过
     const dys = JSON.parse(ev('JSON.stringify(P.dayun.map(d=>[d.gz,d.y0,d.y1]))')), sdy = ev('sel.dy'), sy0 = ev('sel.y'), sm0 = ev('sel.m'), sd0 = ev('sel.d');
     const mbOf = b => { const m = b.querySelector('.mb'); return m ? { v: txt(m.querySelector('b')), seg: [...m.querySelectorAll('.mb-fill i')].map(i => [ELCN.find(c => i.classList.contains(c)), +(i.getAttribute('style').match(/flex:(\d+)/) || [])[1]]), w: m.querySelector('.mb-fill').getAttribute('style') } : null; };
     const mbWant = gz => { const s = pillarSum(gz), v = want.reduce((a, e) => a + s[e], 0); return { v: String(v), seg: want.filter(e => s[e]).map(e => [ELCN[e], s[e]]), w: `width:${(v / 13 * 100).toFixed(1)}%` }; };
@@ -1114,9 +1188,9 @@ people.forEach((id, pi) => {
     eq('点流年小卡底下的条：打开这一柱的明细，选择不变；各笔加起来 13 分，标题和「喜用」里的分数就是条上的数，五行、十神、和原局各有一段', [!$('sheet').hidden, pkSh().startsWith(ygz + '年'), pkSh().endsWith(` ${pkWant.v} 分`), [ev('sel.dy'), ev('sel.y'), ev('sel.m'), ev('sel.d')], pkHow.reduce((a, b) => a + b, 0), pkP('喜用').includes(`占 ${pkWant.v} 分`) || (pkWant.v === '0' && pkP('喜用').includes('一分也没有')), !!pkP('五行') && !!pkP('十神'), pkP('和原局').includes('这些都不改分数'), yb2.querySelector('.mb').classList.contains('on')], [true, true, true, selBefore, 13, true, true, true, true]);
     // 明细里「照用神」一行：用神、喜神、忌神、仇神、闲神五项加起来 13 分，「合起来」是用神加喜神；用神取了印和比劫两类的，说它们就是帮日主的一组；用神不定的盘没有这一行
     const ysLine = pkP('照用神'), ysN = [...ysLine.matchAll(/(用神|喜神|忌神|仇神|闲神)(.) (\d+) 分/g)].map(m => [m[1], +m[3]]), ysSum = (ysLine.match(/合起来 (\d+) 分/) || [])[1], yN = JSON.parse(ev('JSON.stringify(yongNow())'));
-    const pairHelpW = !!yN.pair && tier === '间';      // 强弱居中、用神是两类：喜用就是照用神取的这两类
+    const pairHelpW = !!yN.pair && (tier === '间' || !!kdQ);      // 强弱居中、用神是两类：喜用就是照用神取的这两类
     eq('小卡的明细里「照用神」一行：五项加起来 13 分，用神和喜神合起来的数对得上；用神是两类时列两类、合起来的数对得上，强弱居中而用神是两类时说就是上面的喜用；用神不定时没有这一行',
-      pairHelpW ? ysLine.includes('两类，就是上面的喜用') : yN.pair ? [ysN.map(x => x[0]), +ysSum === ysN[0][1] + ysN[1][1]] : yN.yong === null ? ysLine : [ysN.map(x => x[0]), ysN.reduce((a, x) => a + x[1], 0), +ysSum === ysN[0][1] + ysN[1][1]],
+      pairHelpW ? ysLine.includes(kdQ ? '就是上面的喜用' : '两类，就是上面的喜用') : yN.pair ? [ysN.map(x => x[0]), +ysSum === ysN[0][1] + ysN[1][1]] : yN.yong === null ? ysLine : [ysN.map(x => x[0]), ysN.reduce((a, x) => a + x[1], 0), +ysSum === ysN[0][1] + ysN[1][1]],
       pairHelpW ? true : yN.pair ? [['用神', '用神'], true] : yN.yong === null ? '' : [['用神', '喜神', '忌神', '仇神', '闲神'], 13, true]);
     click(yb2.querySelector('.mb'));
     ok('再点一次同一条，明细收起', $('sheet').hidden);
@@ -1135,17 +1209,16 @@ people.forEach((id, pi) => {
       const ysWant = gz => { const s2 = pillarSum(gz), v = ysEls.reduce((a, e) => a + s2[e], 0); return { v: String(v), seg: ysEls.filter(e => s2[e]).map(e => [ELCN[e], s2[e]]), w: `width:${(v / 13 * 100).toFixed(1)}%` }; };
       eq('按「用神和喜神」：八步大运的条只算用神和喜神那两行（用神是两类时算这两类），按钮按下，图例换成这两行', [pkRow('dayun').map(mbOf), pressedYun(), txt($('sy-lg')).includes(ysName)], [dys.map(([gz]) => ysWant(gz)), ['false', 'true', 'false'], true]);
       click(pkRow('dayun')[0].querySelector('.mb'));
-      eq('照用神时点小卡的条：明细头一段讲用神，另一段对照扶抑', [txt($('sheet-t')).includes(ysName), !!pkP(ysName), !!pkP('照扶抑')], [true, true, true]);
+      eq('照用神时点小卡的条：明细头一段讲用神，另一段对照扶抑（归了从格的对照从格的喜用）', [txt($('sheet-t')).includes(ysName), !!pkP(ysName), !!pkP(kdQ ? '照从格的喜用' : '照扶抑')], [true, true, true]);
       ev('closeSheet()');
       if (!canSum) {      // 强弱未定：扶抑取不了喜用，选着「两种相加」照用神画
         ev("MAPBY.yun='sum';renderDynamic()");
         eq('强弱未定的盘选着「两种相加」：照用神画，按下的是「用神和喜神」', [pkRow('dayun').map(mbOf), pressedYun()], [dys.map(([gz]) => ysWant(gz)), ['false', 'true', 'false']]);
       } else {
-      const [uW, sW] = ysEls;
       click($('sy-lg').querySelector('[data-map="yun:sum"]'));
       // 两种相加：分数是扶抑的喜用分加上用神和喜神的分（同一种五行两种都算的算两遍），条的满分 26；前一段扶抑、后一段用神和喜神，后一段的第一格前面空一道缝
       const mbCut = b => { const o = mbOf(b), is = [...b.querySelectorAll('.mb-fill i')]; return Object.assign(o, { cut: is.findIndex(i => i.classList.contains('cut')) }); };
-      const sumWant = gz => { const s2 = pillarSum(gz), fyS = want.filter(e => s2[e]).map(e => [ELCN[e], s2[e]]), ysS = [uW, sW].filter(e => s2[e]).map(e => [ELCN[e], s2[e]]), a = want.reduce((t, e) => t + s2[e], 0), b = s2[uW] + s2[sW];
+      const sumWant = gz => { const s2 = pillarSum(gz), fyS = want.filter(e => s2[e]).map(e => [ELCN[e], s2[e]]), ysS = ysEls.filter(e => s2[e]).map(e => [ELCN[e], s2[e]]), a = want.reduce((t, e) => t + s2[e], 0), b = ysEls.reduce((t, e) => t + s2[e], 0);
         return { v: String(a + b), seg: fyS.concat(ysS), w: `width:${((a + b) / 26 * 100).toFixed(1)}%`, cut: fyS.length && ysS.length ? fyS.length : -1, ab: [a, b] }; };
       const sw = dys.map(([gz]) => sumWant(gz)), noAb = o => { const { ab, ...r } = o; return r; };
       eq('按「两种相加」：八步大运的条是扶抑的喜用分加上用神和喜神的分，满分 26，两种之间空一道缝；按钮按下，图例写着满分 26；选的记在浏览器里',
@@ -1155,8 +1228,8 @@ people.forEach((id, pi) => {
         [yearsOf(sdy).map(y => sumWant(ev(`yearGZ(${y})`)).v), [...Array(12).keys()].map(m => sumWant(ev(`monthGZ(${sy0},${m})`)).v), days.map(t => sumWant(ev(`dayGZ(${t})`)).v)]);
       click(pkRow('dayun')[0].querySelector('.mb'));
       // 两种取的五行一样（same）时，头一段只列一遍分数，说相加就是算两遍；不一样时两种各列一遍，两种都算的五行写明算了两遍
-      const sp = pkP('两种相加'), spAb = [...sp.matchAll(/它们(?:占 (\d+) 分|一分也没有)/g)].map(m => +(m[1] || 0)), dupE = want.filter(e => e === uW || e === sW).filter(e => pillarSum(dys[0][0])[e]);
-      const same = want.length === 2 && want.every(e => e === uW || e === sW), a0 = sw[0].ab[0];
+      const sp = pkP('两种相加'), spAb = [...sp.matchAll(/它们(?:占 (\d+) 分|一分也没有)/g)].map(m => +(m[1] || 0)), dupE = want.filter(e => ysEls.includes(e)).filter(e => pillarSum(dys[0][0])[e]);
+      const same = want.length === ysEls.length && want.every(e => ysEls.includes(e)), a0 = sw[0].ab[0];
       const sumLine = same ? (a0 ? sp.includes(`这 ${a0} 分算两遍，${sw[0].v} 分`) : sp.includes('两种相加也是 0 分')) : sp.includes(`加起来 ${sw[0].v} 分`) && sp.includes('算了两遍') === dupE.length > 0;
       eq('两种相加时点小卡的条：标题是两种的和；头一段两种各几分、加起来几分，两种都算的五行写明算了两遍，写明相加是页面自己的做法；另有「照用神」一段；排名照相加的分数',
         [txt($('sheet-t')).endsWith(`两种相加 ${sw[0].v} 分`), spAb, sumLine, sp.includes('页面自己的做法'), !!pkP('照用神'), pkP('在这一排').includes(`最高 ${Math.max(...sw.map(o => +o.v))} 分`)],
@@ -1168,7 +1241,7 @@ people.forEach((id, pi) => {
         [true, true, true, true, true, [same, same]]);
       }
       click($('sy-lg').querySelector('[data-map="yun:fy"]'));
-      eq('按回「扶抑的喜用」：条回到扶抑', pkRow('dayun').map(mbOf), dys.map(([gz]) => mbWant(gz)));
+      eq('按回「扶抑的喜用」（归了从格的叫「从格的喜用」）：条回到原来的', [pkRow('dayun').map(mbOf), txt($('sy-lg').querySelector('[data-map="yun:fy"]'))], [dys.map(([gz]) => mbWant(gz)), kdQ ? '从格的喜用' : '扶抑的喜用']);
     }
     eq('选择器在排盘那张卡片里，就在标签栏上面；四排柱子已经去掉', [$('card-pan').contains($('dayun')), ($('liuri').compareDocumentPosition($('h-pan')) & 4) === 4, !!$('trend'), d.querySelectorAll('.tb').length], [true, true, false, 0]);
     // 计分表里大运、流年、流月、流日每一行的名字点开是这一柱的明细：各笔加起来 13 分、每一笔写着十神、在这一排里排第几；四层之间没有一字不差的段落
@@ -2246,6 +2319,19 @@ console.log('分享链接');
   dom2.window.close();
 }
 
+console.log('出生信息只留在本地');
+{
+  // 添加表单最上面写着「没有后台服务器、填的内容不会发到任何地方」。这句话要拿代码核对：页面的脚本里没有往外发东西的写法，
+  // 向外取的只有 Google Fonts 的字体，别的图、脚本、数据都内联。2026-12-03 用户要在填生日的地方强调本地存储
+  const page = fs.readFileSync(FILE, 'utf8'), js = [...d.querySelectorAll('script')].map(x => x.textContent).join('\n');
+  const sends = ['fetch(', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'EventSource', 'importScripts', '.submit('].filter(k => js.includes(k));
+  const loads = [...page.matchAll(/<(?:script|img|iframe|link|source|video|audio|embed|object)\b[^>]*?\b(?:src|href|data)="(https?:[^"]+)"/g)].map(m => m[1]).filter(u => !/^https:\/\/fonts\.(googleapis|gstatic)\.com/.test(u));
+  const cssUrls = [...page.matchAll(/url\(\s*["']?(https?:[^"')]+)/g)].map(m => m[1]);
+  const safe = $('pf-safe'), form = $('pform');
+  eq('页面的脚本里没有往外发数据的写法，向外只取 Google Fonts 的字体，表单也不往别处提交', [sends, loads, cssUrls, form.getAttribute('action'), form.getAttribute('method')], [[], [], [], null, null]);
+  eq('添加表单第一样就是这段说明：只留在这台设备上，没有后台服务器，不会发到任何地方，分享链接是例外', [form.firstElementChild === safe, ['只留在这台设备上', '没有后台服务器', '不会发到任何地方', '只存在这个浏览器里', '分享'].filter(k => !txt(safe).includes(k))], [true, []]);
+}
+
 console.log('合化改记前后对照');
 {
   // 合化改记是「化」和「不化」两档的事：分数跨过 25、30 两道线的盘，强弱和喜用全看这一局算不算化，页面要把两种都写出来。
@@ -2260,9 +2346,9 @@ console.log('合化改记前后对照');
     [row3('合化').includes(`强弱计分不改记是 ${a.help} 分，改记以后 ${b.help} 分，从${T[a.tier]}变成${T[b.tier]}`), txt(d3.querySelector('.qs-flip') || d3.body).includes(`不改记是 ${a.help} 分，${T[a.tier]}`),
       [...d3.querySelectorAll('#xi .sub')].some(x => txt(x).includes(`不改记的话是${T[a.tier]}（${a.help} 分），喜用换成${xa}`)), say.includes(`扶抑的喜用是${xa}`) && say.includes(`扶抑的喜用是${xb}`) && say.includes('全看这一局算不算化')], [true, true, true, true]);
   ok('「三行对照」一行：调候点到的字在扶抑里都算忌的，写明两家相反', row3('三行对照').includes('两家相反'));
-  // 地支合局也查天干：四个天干里有克化神的字就不改记（页面自己定的，用户 2026-12-03 说「改，查天干」）。虚构的出生时间：巳酉丑三合全，月干克金
+  // 地支合局也查天干：年、月、时干里有克化神的字、又没有被紧贴的天干合住，就不改记（页面自己定的，用户 2026-12-03 说「改，查天干」）。虚构的出生时间：巳酉丑三合全，月干克金
   e3("openLink('#n=乙&g=f&b=1973-05-25T08:08&lon=120')");
-  const z3 = JSON.parse(e3('JSON.stringify(huaNow().zhi)')), stems3 = e3('NATAL.map(p=>p.g).join("")'), ke3 = [...stems3].map((g, i) => (e3(`gEl(${JSON.stringify(g)})`) + 2) % 5 === z3.to ? i : -1).filter(i => i >= 0);
+  const z3 = JSON.parse(e3('JSON.stringify(huaNow().zhi)')), stems3 = e3('NATAL.map(p=>p.g).join("")'), ke3 = [...stems3].map((g, i) => i !== 2 && (e3(`gEl(${JSON.stringify(g)})`) + 2) % 5 === z3.to && ![i - 1, i + 1].some(k => k >= 0 && k < 4 && e3(`!!G_HE[${JSON.stringify(g + stems3[k])}]`)) ? i : -1).filter(i => i >= 0);
   eq('地支三合三支全、天干有克化神的字：不改记，「合化」一行写出是哪个天干，分数和不算合化的一样，也没有前后对照',
     [z3.kind, z3.ok, z3.keG, ke3.length > 0, e3('huaNow().moves.length'), e3('JSON.stringify(nlScoreHua(NATAL).sum)===JSON.stringify(nlScore(NATAL).sum)'), /天干有克.的.+，不改记/.test(row3('合化')), row3('合化').includes('强弱计分不改记是'), !!d3.querySelector('.qs-flip')],
     ['局合', false, ke3, true, 0, true, true, false, false]);

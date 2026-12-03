@@ -163,6 +163,12 @@ h1 .dm::before{content:"日主";position:absolute;left:50%;top:-15px;transform:t
 .pform input:not([type=checkbox]):not([type=radio]),.pform select{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0;height:36px}
 .pform input:focus-visible,.pform select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pform .wide{grid-column:1/-1}
+/* 表单最上面一段：出生信息只留在这台设备上。淡蓝底、一把锁，要一眼看得到。2026-12-03 用户要的（「强调那个本地存储……让用户安心使用」）。
+   这里说的「没有往外发数据的代码」由检查脚本核对：页面的脚本里没有 fetch、XMLHttpRequest、sendBeacon、WebSocket，向外只取字体 */
+.pform .safe{margin:0;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13.5px;line-height:1.65}
+.pform .safe .ic{flex:none;width:18px;height:18px;margin-top:2px;color:var(--accent)}
+.pform .safe b{color:var(--accent);font-weight:600}
+.pform .safe a{color:var(--accent)}
 .pform .check{flex-direction:row;align-items:baseline;gap:8px}
 .pform .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pform .gap{flex:1}
@@ -1222,6 +1228,7 @@ footer ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px
     <p class="hint" id="share-msg" aria-live="polite"></p>
   </div>
   <form class="pform" id="pform" autocomplete="off" hidden>
+    <p class="wide safe" id="pf-safe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>出生信息只留在这台设备上，可以放心填。</b>这个页面没有后台服务器，也没有统计代码。排盘全在你的浏览器里算，填的内容不会发到任何地方，只存在这个浏览器里，想删随时能删。只有你自己点「分享」、把链接发给别人的时候，出生信息才会跟着链接出去。页面的代码是公开的，<a href="https://github.com/zhucongx/bazi-chart" target="_blank" rel="noopener">在 GitHub 上</a>可以自己查。</span></p>
     <label>称呼<input type="text" id="pf-name" maxlength="20" placeholder="比如：我"></label>
     <label>性别<select id="pf-gender"><option value="男">男</option><option value="女">女</option></select></label>
     <label>怎么填<select id="pf-mode"><option value="time">按出生时间</option><option value="bazi">直接输入八字</option></select></label>
@@ -1234,10 +1241,10 @@ footer ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px
     <label class="m-time">出生地的东经度数<input type="number" id="pf-lon" min="-180" max="180" step="any" value="120" inputmode="decimal"></label>
     <p class="wide hint m-time" id="pf-lonhint" hidden></p>
     <label class="wide check m-time"><input type="checkbox" id="pf-dst">出生时间是夏令时。中国在 1986 到 1991 年的夏天实行过夏令时。</label>
-    <p class="wide hint m-time">出生地先选省份，再选城市，经度会自动填上；列表里没有的地方选「其他地方」，自己写地名，在地图软件里查到经度填上，西经填负数。经度用来把钟表时间换算成真太阳时，填 120 等于不做经度修正。只知道时辰的，在「只知道时辰」里选，时间和出生地就不用填了：页面取这个时辰的中点来排。只支持 1900 到 2100 年、按北京时间记录的出生时间。填的内容只保存在这个浏览器里，不会上传。</p>
+    <p class="wide hint m-time">出生地先选省份，再选城市，经度会自动填上；列表里没有的地方选「其他地方」，自己写地名，在地图软件里查到经度填上，西经填负数。经度用来把钟表时间换算成真太阳时，填 120 等于不做经度修正。只知道时辰的，在「只知道时辰」里选，时间和出生地就不用填了：页面取这个时辰的中点来排。只支持 1900 到 2100 年、按北京时间记录的出生时间。</p>
     <label class="wide m-bazi" hidden>八字：年、月、日、时四柱<input type="text" id="pf-bazi" maxlength="24" placeholder="比如：甲子 丙寅 戊辰 庚申"></label>
     <div class="wide m-bazi dates" id="pf-dates" hidden></div>
-    <p class="wide hint m-bazi" hidden>页面在 1900 到 2100 年里找出四柱都对得上的日子。排大运要用出生日期，同一副八字隔几十年会重复一次，选要的那一个。时辰取中点来排，和「只知道时辰」一样，不用填出生地。填的内容只保存在这个浏览器里，不会上传。</p>
+    <p class="wide hint m-bazi" hidden>页面在 1900 到 2100 年里找出四柱都对得上的日子。排大运要用出生日期，同一副八字隔几十年会重复一次，选要的那一个。时辰取中点来排，和「只知道时辰」一样，不用填出生地。</p>
     <p class="wide msg" id="pf-msg" hidden></p>
     <div class="wide row">
       <button type="submit" class="btn main" id="pf-save">保存</button>
@@ -1399,7 +1406,7 @@ footer ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px
     <div class="read" id="rd-gj"></div>
   </div>
   <div class="panel" role="tabpanel" id="p-ys" aria-labelledby="h-ys" hidden>
-    <p class="sub">对这张盘有益的五行叫喜用，和它作对的叫忌。最上面照扶抑一家取，再照任铁樵的注细分出用神、喜神、忌神、仇神、闲神；下面几行各照一本书走一遍，不合成结论</p>
+    <p class="sub">对这张盘有益的五行叫喜用，和它作对的叫忌。最上面照扶抑一家取，再照任铁樵的注细分出用神、喜神、忌神、仇神、闲神，归了从格的盘这两块都照从格取；下面几行各照一本书走一遍，不合成结论</p>
     <div class="xi-wrap">
       <div class="xi" id="xi"></div>
       <div class="xi-fig">

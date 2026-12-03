@@ -186,6 +186,12 @@ h1 .dm::before{content:"日主";position:absolute;left:50%;top:-15px;transform:t
 .pform input:not([type=checkbox]):not([type=radio]),.pform select{font:inherit;font-size:15px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%;min-width:0;height:36px}
 .pform input:focus-visible,.pform select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pform .wide{grid-column:1/-1}
+/* 表单最上面一段：出生信息只留在这台设备上。淡蓝底、一把锁，要一眼看得到。2026-12-03 用户要的（「强调那个本地存储……让用户安心使用」）。
+   这里说的「没有往外发数据的代码」由检查脚本核对：页面的脚本里没有 fetch、XMLHttpRequest、sendBeacon、WebSocket，向外只取字体 */
+.pform .safe{margin:0;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:13.5px;line-height:1.65}
+.pform .safe .ic{flex:none;width:18px;height:18px;margin-top:2px;color:var(--accent)}
+.pform .safe b{color:var(--accent);font-weight:600}
+.pform .safe a{color:var(--accent)}
 .pform .check{flex-direction:row;align-items:baseline;gap:8px}
 .pform .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pform .gap{flex:1}
@@ -1245,6 +1251,7 @@ footer ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px
     <p class="hint" id="share-msg" aria-live="polite"></p>
   </div>
   <form class="pform" id="pform" autocomplete="off" hidden>
+    <p class="wide safe" id="pf-safe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span><b>出生信息只留在这台设备上，可以放心填。</b>这个页面没有后台服务器，也没有统计代码。排盘全在你的浏览器里算，填的内容不会发到任何地方，只存在这个浏览器里，想删随时能删。只有你自己点「分享」、把链接发给别人的时候，出生信息才会跟着链接出去。页面的代码是公开的，<a href="https://github.com/zhucongx/bazi-chart" target="_blank" rel="noopener">在 GitHub 上</a>可以自己查。</span></p>
     <label>称呼<input type="text" id="pf-name" maxlength="20" placeholder="比如：我"></label>
     <label>性别<select id="pf-gender"><option value="男">男</option><option value="女">女</option></select></label>
     <label>怎么填<select id="pf-mode"><option value="time">按出生时间</option><option value="bazi">直接输入八字</option></select></label>
@@ -1257,10 +1264,10 @@ footer ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px
     <label class="m-time">出生地的东经度数<input type="number" id="pf-lon" min="-180" max="180" step="any" value="120" inputmode="decimal"></label>
     <p class="wide hint m-time" id="pf-lonhint" hidden></p>
     <label class="wide check m-time"><input type="checkbox" id="pf-dst">出生时间是夏令时。中国在 1986 到 1991 年的夏天实行过夏令时。</label>
-    <p class="wide hint m-time">出生地先选省份，再选城市，经度会自动填上；列表里没有的地方选「其他地方」，自己写地名，在地图软件里查到经度填上，西经填负数。经度用来把钟表时间换算成真太阳时，填 120 等于不做经度修正。只知道时辰的，在「只知道时辰」里选，时间和出生地就不用填了：页面取这个时辰的中点来排。只支持 1900 到 2100 年、按北京时间记录的出生时间。填的内容只保存在这个浏览器里，不会上传。</p>
+    <p class="wide hint m-time">出生地先选省份，再选城市，经度会自动填上；列表里没有的地方选「其他地方」，自己写地名，在地图软件里查到经度填上，西经填负数。经度用来把钟表时间换算成真太阳时，填 120 等于不做经度修正。只知道时辰的，在「只知道时辰」里选，时间和出生地就不用填了：页面取这个时辰的中点来排。只支持 1900 到 2100 年、按北京时间记录的出生时间。</p>
     <label class="wide m-bazi" hidden>八字：年、月、日、时四柱<input type="text" id="pf-bazi" maxlength="24" placeholder="比如：甲子 丙寅 戊辰 庚申"></label>
     <div class="wide m-bazi dates" id="pf-dates" hidden></div>
-    <p class="wide hint m-bazi" hidden>页面在 1900 到 2100 年里找出四柱都对得上的日子。排大运要用出生日期，同一副八字隔几十年会重复一次，选要的那一个。时辰取中点来排，和「只知道时辰」一样，不用填出生地。填的内容只保存在这个浏览器里，不会上传。</p>
+    <p class="wide hint m-bazi" hidden>页面在 1900 到 2100 年里找出四柱都对得上的日子。排大运要用出生日期，同一副八字隔几十年会重复一次，选要的那一个。时辰取中点来排，和「只知道时辰」一样，不用填出生地。</p>
     <p class="wide msg" id="pf-msg" hidden></p>
     <div class="wide row">
       <button type="submit" class="btn main" id="pf-save">保存</button>
@@ -1422,7 +1429,7 @@ footer ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:3px
     <div class="read" id="rd-gj"></div>
   </div>
   <div class="panel" role="tabpanel" id="p-ys" aria-labelledby="h-ys" hidden>
-    <p class="sub">对这张盘有益的五行叫喜用，和它作对的叫忌。最上面照扶抑一家取，再照任铁樵的注细分出用神、喜神、忌神、仇神、闲神；下面几行各照一本书走一遍，不合成结论</p>
+    <p class="sub">对这张盘有益的五行叫喜用，和它作对的叫忌。最上面照扶抑一家取，再照任铁樵的注细分出用神、喜神、忌神、仇神、闲神，归了从格的盘这两块都照从格取；下面几行各照一本书走一遍，不合成结论</p>
     <div class="xi-wrap">
       <div class="xi" id="xi"></div>
       <div class="xi-fig">
@@ -2159,8 +2166,8 @@ const SOURCES={
         url:[4,8,12,16,20,21].map(n=>`https://www.iwzbz.com/artical/pcbook/v2/3_1_3_${n}.html`)},
   zpjz:{book:'《子平真诠评注》',note:'徐乐吾评注，问真八字学习课堂里的录文「论十干十二支」「论伤官」等节。只引徐乐吾的评注，页面上同一套录文里另有现代人加的注，不引',
         url:[3,7,43].map(n=>`https://www.iwzbz.com/artical/pcbook/v2/3_1_2_${n}.html`)},
-  dtcw:{book:'《滴天髓阐微》',note:'任铁樵注，问真八字学习课堂里的录文「体用」「闲神」两节。维基文库「滴天髓闡微」是同一个本子，「体用」这一段有两处录错的字，所以照问真的',
-        url:[10,15,47].map(n=>`https://www.iwzbz.com/artical/pcbook/v2/3_1_7_${n}.html`)},
+  dtcw:{book:'《滴天髓阐微》',note:'任铁樵注，问真八字学习课堂里的录文「体用」「闲神」两节，和讲从格的「从象」「假从」「顺局」三节。维基文库「滴天髓闡微」是同一个本子，「体用」这一段有两处录错的字，所以照问真的',
+        url:[10,15,47,48,50,52].map(n=>`https://www.iwzbz.com/artical/pcbook/v2/3_1_7_${n}.html`)},
   zpzq:{book:'《子平真诠》',note:'中华典藏网的《子平真诠》，题沈孝瞻著，页面没有写所据的本子',
         url:[53623,53626,53628,53629,53630,53634,53635,53636,53641,53643,53655,53663,53665,53625,53651,53659,53661,53653,53657].map(n=>`https://www.diancang.xyz/xuanxuewushu/zipingzhenquan/${n}.html`)}
 };
@@ -2320,12 +2327,29 @@ const Q={
   dts_jz:['dts','衰之极者不可益'],
   // 「从象」一节：日主弱到极点就顺从最强的一方，喜忌和扶抑相反
   dts_cong:['dts','从得真者只论从'],
-  // 同一节的注讲什么算真从；下一页「从化论－假」的注讲假从：中间有一点帮手的就是假从。「强弱」一页的「从格」一行照真从的条件核对
+  // 同一节的注讲什么算真从；下一页「从化论－假」的注讲假从：中间有一点帮手的就是假从。「强弱」一页的「从格」一行拿真从的条件分真假
   dts_cong2:['dts','日主孤弱无气，天地人三元，绝无一毫生扶之意'],
   dts_jiacong:['dts','日主弱矣，财官强矣，不能不从，中有所助者，便假'],
   // 《三命通会》卷五「弃命从煞」：引了《独步》的口诀以后解释，四柱里没有一点比肩、印绶才论从。
   // 口诀本身（《渊海子平》也收了）后半句「命损无猜」是寿夭的断语，照内容规则不引
   smth_cong:['smth','四柱无一点比肩印绶方论'],
+  // 从格的归类。任铁樵在「从象」一节的注里讲从财、从官之外还有从旺、从强、从气、从势，说是他自己立的；「假从」一节讲有一点帮手的；「顺局」一节讲从儿
+  tc_cf:['dtcw','满局官星，谓之从官，满局财星，谓之从财'], tc_cs3:['dtcw','此四从，诸书所未载'],
+  tc_cw:['dtcw','从旺者，四柱皆比劫，无官杀之制，有印绶之生'], tc_cq:['dtcw','从强者，四柱印绶重重，比劫叠叠，日主又当令'],
+  tc_cs1:['dtcw','日主无根，四柱财官食伤并旺'], tc_cs2:['dtcw','须行财运以和之'],
+  tc_jc1:['dtcw','局中虽有劫印，亦自顾不暇'], tc_jc2:['dtcw','财之势旺，则从财，官之势旺，则从官'],
+  tc_ce1:['dtcw','不论身强弱者，四柱虽有比劫仍去生助食伤也'], tc_ce2:['dtcw','吾儿又得儿者，必要局中有财'], tc_ce3:['dtcw','从儿格最忌印运，次忌官运'],
+  // 《千里命稿》外格篇讲从财、从杀、从儿、从旺、从强各格怎么成、喜什么忌什么。这本书在著作权保护期内，只引短语
+  ql_g1:['qlmg','日干却无一点生旺之气'], ql_g16:['qlmg','无印滋身'],
+  ql_g2:['qlmg','喜伤食财之帮扶'], ql_g3:['qlmg','忌比劫剥夺'], ql_g4:['qlmg','亦忌印之助身'], ql_g4b:['qlmg','逢官不妨'],
+  ql_g5:['qlmg','独喜财杀滋生'], ql_g6:['qlmg','忌印之泄杀生身'],
+  ql_g7:['qlmg','不怕比劫'], ql_g8:['qlmg','喜逢财星'], ql_g9:['qlmg','最忌印绶'],
+  ql_g10:['qlmg','喜印绶比劫之生助'], ql_g11:['qlmg','逢官杀谓之犯旺'],
+  ql_g12:['qlmg','逢比劫印绶顺其强神'], ql_g13:['qlmg','触怒强神'],
+  ql_g14:['qlmg','从旺者，本身之旺也'], ql_g15:['qlmg','身与印平均'],
+  // 各种从格拿什么作用神
+  ql_u1:['qlmg','即以财为用神'], ql_u2:['qlmg','即以杀为用神'], ql_u4:['qlmg','以比劫为用神'], ql_u5:['qlmg','可以印绶与比劫并用'],
+  tc_cz:['dtcw','既从矣，当论所从之神。如从财，只以财为主'],
   // 《渊海子平》六亲总篇、论子息、各十神的专论
   lq_all:['yhzp','正印正母；偏印偏母及祖父也；偏财是父，乃母之夫星也，亦为偏妻；正财为妻；偏财为妾，为父是也；比肩为兄弟姐妹也；七杀是男；正官是女；食神是男孙；伤官是女孙及祖母也。'],
   lq_nv:['yhzp','妇人命取六亲，与男命不同：取官星为夫星；七杀是偏夫；食神是男；伤官是女。'],
@@ -3111,8 +3135,10 @@ function huaGan(ps){
 }
 function huaZhi(ps){
   const zs=ps.map(p=>p.z), has=t=>t.slice(0,3).every(z=>zs.includes(z)), at=t=>zs.map((z,i)=>i).filter(i=>t.slice(0,3).includes(zs[i]));
-  // 天干里克化神的字（keG，是第几柱）：有就不改记。这一条书里没有，是页面的做法，见下面 huaOf 上面的说明
-  const keG=to=>ps.map((p,i)=>i).filter(i=>(gEl(ps[i].g)+2)%5===to);
+  // 天干里克化神的字（keG，是第几柱）：有就不改记。这一条书里没有，是页面的做法，见下面 huaOf 上面的说明。
+  // 日干不算（日主克这一局，书里照样叫财局）；被紧贴的天干合住的不算（任铁樵的例子：月干壬被年干丁合住，火局照成）
+  const tied=i=>[i-1,i+1].some(k=>k>=0&&k<4&&G_HE[ps[i].g+ps[k].g]);
+  const keG=to=>[0,1,3].filter(i=>(gEl(ps[i].g)+2)%5===to&&!tied(i));
   const fang=SANHUI.find(has);
   if(fang){const to=EL.indexOf(fang[3].slice(-1)), ke=keG(to);return {ok:!ke.length,kind:'方合',tri:fang.slice(0,3).join(''),to,at:at(fang),name:fang[3],keG:ke};}
   const ju=SANHE.find(has);
@@ -3128,7 +3154,8 @@ function huaZhi(ps){
    来历：2026-12-03 用户贴来一份复核，一张三合金局、天干透着两个火的盘，四个地支（连加倍的月支）整块改记成金，从 22 分身弱翻成 45 分身强，
    喜用整个反过来，和同一页的调候、打分法、《千里命稿》看强弱的三条依据都对不上。《千里命稿》只在天干的化气格讲「不见克化神的字」，
    地支的局合、方合没有这一条；摆给用户看过，用户说「改，查天干」。所以这是页面自己定的规则，解释里照实写明。
-   只看有没有克化神的天干，不看它有没有被合住、被克住（化气格那几种转败为成不套到这里），日干也算在四个天干里 */
+   后来拿典籍里从格的命例来对，收了两处：日干不算（《千里命稿》的从财例，日干克着金局，书里照样说「会成财局」）；
+   克化神的天干被紧贴的天干合住的不算（任铁樵的从杀例，月干壬被年干丁合住，书里火局照成）。被克住的仍然算 */
 function huaOf(ps){
   const gan=huaGan(ps), zhi=huaZhi(ps), moves=[];
   if(gan.ok){gan.pair.forEach(i=>moves.push({pos:'干',i,to:gan.to}));gan.more.forEach(([a,b,h])=>{moves.push({pos:'干',i:a,to:h});moves.push({pos:'干',i:b,to:h});});}
@@ -3185,17 +3212,54 @@ function qsParts(dm,ps,hua){
   const by=f=>items.filter(f).reduce((a,x)=>a+x.n,0), me=all.find(x=>x.i===2&&x.j===0);
   return {self:help(me.e)?5:0,yue:by(x=>x.k==='月'&&x.pos==='支'),zhi:by(x=>x.k!=='月'&&x.pos==='支'),gan:by(x=>x.pos==='干'),items,meFrom:me.from};
 }
-/* 从格的条件，只核对，不判断。《滴天髓》注里的真从是「天地人三元，绝无一毫生扶之意」，《三命通会》卷五说「四柱无一点比肩印绶方论」：
-   年、月、时三个天干和四个地支里藏的天干，有一个和日主同类（比肩、劫财）或者生日主（正印、偏印），就不合。
-   helps 是这样的字，roots 是其中藏在地支里、和日主同类的，也就是根；ok 是一个也没有。《滴天髓》的假从容许有一点帮手，没有能数的条件，不核对。 */
-function congOf(dm,ps){
-  const de=gEl(dm), se=(de+4)%5, K='年月日时', helps=[];
+/* 从格的归类。2026-12-03 用户说「从格判断有问题」「古籍上从格八字例子你好像都不能判断」：原来只核对最严的真从
+   （四柱连藏干没有一点比肩、劫财、正印、偏印），拿《千里命稿》外格篇和《滴天髓阐微》「从象」「假从」「顺局」三节的 28 个命例来对，一个也认不出。
+   现在照书里的条件落成能数的办法。分数用五行能量（合化成立的照化神算），日主自己的 5 分不算，其余 55 分；位置看年、月、时三个天干和四个地支的本气。
+   · 化气格另论，不归从格。
+   · 三个天干和四支本气全是帮日主的（比肩、劫财、正印、偏印）：正印和偏印的分数高过比肩和劫财归从强，否则归从旺。
+   · 帮日主的分数不超过 CONG_T、四支本气没有比肩和劫财（没有根）、月令的本气不帮日主：归从弱的一类。
+     食神和伤官、正财和偏财、正官和七杀三类都不少于 CONG_SHI 分归从势；否则归分数最高的一类，
+     只是财最高而不透干时，官杀透干、分数又有财的 CONG_Q，算财生杀，归从杀；食伤同理，算食伤生财，归从儿（书里说从儿要「吾儿又得儿」）。
+   三个数是照命例调的，书里没有：28 个里认出 23 个，归类都和书里一样。认不出的 5 个在检查脚本里写死，原因记在取法约定。
+   helps、roots、strict 是原来那条最严的条件，现在用来分真假：strict 是连藏干都没有一点帮手，书里叫真从；tier 是照位置分的真和假 */
+const CONG_T=11, CONG_SHI=12, CONG_Q=.6;
+function congOf(dm,ps,hua){
+  const de=gEl(dm), se=(de+4)%5, K='年月日时', helps=[], rel=e=>(e-de+5)%5;
   ps.forEach((p,i)=>{
     if(i!==2&&(gEl(p.g)===de||gEl(p.g)===se)) helps.push({k:K[i],pos:'干',ch:p.g});
     HID[p.z].split('').forEach(h=>{const e=gEl(h);if(e===de||e===se) helps.push({k:K[i],pos:'支',z:p.z,ch:h});});
   });
-  return {helps,roots:helps.filter(x=>x.pos==='支'&&gEl(x.ch)===de),ok:!helps.length};
+  const sc=hua===false?Object.assign(nlScore(ps),{hua:{gan:{ok:false},moves:[]}}):nlScoreHua(ps), cat=[0,0,0,0,0], mv={};      // hua 是 false：不算合化改记，只给改记前后的对照用
+  sc.items.forEach(x=>{if(!(x.i===2&&x.j===0)) cat[rel(x.e)]+=x.n;});
+  sc.hua.moves.forEach(m=>{mv[m.pos+m.i]=m.to;});
+  const zc=ps.map((p,i)=>rel(mv['支'+i]!==undefined?mv['支'+i]:gEl(HID[p.z][0]))), gc=[0,1,3].map(i=>rel(gEl(ps[i].g)));
+  const isH=r=>r===0||r===4, help=cat[0]+cat[4], seven=[...gc,...zc];
+  const o={helps,roots:helps.filter(x=>x.pos==='支'&&gEl(x.ch)===de),strict:!helps.length,cat,zc,gc,help,kind:'',tier:'',ok:false,
+    hua:sc.hua.gan.ok,over:help>CONG_T,root:zc.includes(0),ling:isH(zc[1]),via:'',top:0};
+  if(o.hua) return o;
+  if(seven.every(isH)) return Object.assign(o,{kind:cat[4]>cat[0]?'从强':'从旺',ok:true});
+  if(o.over||o.root||o.ling) return o;
+  const tou=r=>gc.includes(r); let k=[3,2,1].sort((a,b)=>cat[b]-cat[a])[0];      // 一样高的照官杀、财、食伤的先后，和用神那里一样
+  o.top=k; o.tier=seven.some(isH)?'假':'真'; o.ok=true;
+  if(Math.min(cat[1],cat[2],cat[3])>=CONG_SHI) return Object.assign(o,{kind:'从势'});
+  if(k===2&&!tou(2)){
+    if(tou(3)&&cat[3]>=cat[2]*CONG_Q){k=3;o.via='财生杀';}
+    else if(tou(1)&&cat[1]>=cat[2]*CONG_Q){k=1;o.via='食神和伤官生财';}
+  }
+  return Object.assign(o,{kind:['','从儿','从财','从杀'][k]});
 }
+/* 各种从格照书的喜忌，写成十神的类（0 比肩和劫财、1 食神和伤官、2 正财和偏财、3 正官和七杀、4 正印和偏印）。
+   从财、从杀、从儿、从旺、从强照《千里命稿》外格篇，从势照任铁樵「从象」一节的注。书里没有说的类不列，两边都不算。
+   xi 里所从的那一类排最前面，就是书里说的用神；yong 是用神那一句怎么说（带原文，放在点开的解释里），
+   plain 是同一句照全称转述的，放在喜忌一页的卡片上：原文里有比劫、印绶这类合称，卡片上不用合称。
+   2026-12-03 用户说「跟着换」：归了从格的盘，喜用（xiOf）、用神（yongOf）和大运流年的评分都照这里取，不再照扶抑 */
+const CONG_XJ={
+  从财:{plain:'照《千里命稿》，从财拿正财和偏财作用神，食神和伤官是帮它的',xi:[2,1],ji:[0,4],say:()=>`《千里命稿》说从财${q('ql_g2')}，${q('ql_g3')}，${q('ql_g4')}，${q('ql_g4b')}`,yong:()=>`《千里命稿》说从财${q('ql_u1')}，食神和伤官是帮它的`},
+  从杀:{plain:'照《千里命稿》，从杀拿正官和七杀作用神，正财和偏财是生它的',xi:[3,2],ji:[4,0],say:()=>`《千里命稿》说从杀${q('ql_g5')}，${q('ql_g6')}，比肩和劫财抗杀也不宜；正官多的叫从官，喜忌和从杀一样`,yong:()=>`《千里命稿》说从杀${q('ql_u2')}，正财和偏财是生它的`},
+  从儿:{plain:'照《千里命稿》，从儿拿食神和伤官作用神，喜正财和偏财接着往下生',xi:[1,2],ji:[4,3],say:()=>`《千里命稿》说从儿${q('ql_g7')}，${q('ql_g8')}，${q('ql_g9')}，正官和七杀也不利；任铁樵说${q('tc_ce3')}`,yong:()=>'《千里命稿》说从儿拿食神和伤官作用神，喜正财和偏财接着往下生'},
+  从旺:{plain:'照《千里命稿》，从旺拿比肩和劫财作用神，正印和偏印是生它的',xi:[0,4],ji:[3,2],say:()=>`《千里命稿》说从旺${q('ql_g10')}，${q('ql_g11')}，正财和偏财也忌；印轻的，食神和伤官不妨`,yong:()=>`《千里命稿》说从旺${q('ql_u4')}，正印和偏印是生它的`},
+  从强:{plain:'照《千里命稿》，从强拿强神作用神，正印、偏印和比肩、劫财并用',xi:[4,0],ji:[1,2,3],say:()=>`《千里命稿》说从强${q('ql_g12')}，见正财、偏财、正官、七杀是${q('ql_g13')}，食神和伤官被印克着，也算忌`,yong:()=>`《千里命稿》说从强拿强神作用神，${q('ql_u5')}`},
+  从势:{plain:'照任铁樵的注，从势最宜正财和偏财，把食神、伤官和正官、七杀连通，其次是正官和七杀，再其次是食神和伤官',xi:[2,3,1],ji:[0,4],say:()=>`任铁樵说从势${q('tc_cs2')}，其次是正官和七杀，再其次是食神和伤官，比肩、劫财、正印、偏印是忌`,yong:()=>`任铁樵说从势${q('tc_cs2')}，拿正财和偏财把食神、伤官和正官、七杀连通，其次是正官和七杀，再其次是食神和伤官`}};
 const congNow=()=>memo('cong',()=>congOf(DM,NATAL));
 const qsSay=x=>(x.pos==='干'?`${x.k}干${x.ch}，${god(x.ch)}，${x.n} 分`:`${x.k}支${x.z}里的${x.ch}，${god(x.ch)}，${x.n} 分`+(x.k==='月'?'（月支加倍）':''))+(x.from!==undefined?`，合化改记${EL[x.e]}`:'');
 /* 扶抑喜用：照强弱计分归了身强、身弱以后，按扶抑取喜用的五行。身弱取生日主的（印）和同类的（比劫），身强取另外三行（食伤、财、官杀）。
@@ -3205,16 +3269,25 @@ const qsSay=x=>(x.pos==='干'?`${x.k}干${x.ch}，${god(x.ch)}，${x.n} 分`:`${
      这样喜用和用神是同一个结果。试过照偏弱、照月支帮不帮分偏强偏弱，都会和用神那一排对着干（喜用写印和比劫，用神却是食神和伤官）。
    原来这一段不定喜用，xi 和 ji 都是 null；2026-11-17 用户看着强弱居中的盘问「这种喜用五行也定不下来吗？还是不确定啊」，照「希望能看到结果」改的。
    xi、ji 里五行的先后：身强、身弱照 nlOrder()；强弱居中是用神在前、喜神在后，忌神在前、仇神在后。 */
+/* 扶抑的喜用（xiFy）是上面那一套。xiOf 是页面用的：带合化算、归了从格的盘照从格的书取（CONG_XJ），cong 是归的哪一类，
+   fy 里留着照扶抑会取什么，给对照的文字用；从格的 xi 和 ji 不一定凑满五行，书里没说的那一类两边都不算。不带合化的（hua 不是 true）只算扶抑 */
 function xiOf(dm,ps,hua){
+  const fy=xiFy(dm,ps,hua); if(hua!==true) return fy;
+  const c=congOf(dm,ps); if(!c.ok) return fy;
+  const de=gEl(dm), E=k=>(de+k)%5, j=CONG_XJ[c.kind];
+  return {tier:fy.tier,lean:false,help:fy.help,cong:c.kind,xi:j.xi.map(E),ji:j.ji.map(E),fy};
+}
+function xiFy(dm,ps,hua){
   const r=qsOf(dm,ps,hua), de=gEl(dm), o=[(de+4)%5,de,(de+1)%5,(de+2)%5,(de+3)%5], E=k=>(de+k)%5;
   if(r.tier==='间'){
-    const y=yongOf(dm,ps,hua), xi=y.yong!==null?[E(y.yong),E(y.shen.xi)]:y.pair.map(E);
+    const y=yongFy(dm,ps,hua), xi=y.yong!==null?[E(y.yong),E(y.shen.xi)]:y.pair.map(E);
     return {tier:r.tier,lean:true,xi,ji:y.yong!==null?[E(y.shen.ji),E(y.shen.chou)]:o.filter(e=>!xi.includes(e)),help:r.help};
   }
   return {tier:r.tier,lean:false,xi:r.tier==='弱'?o.slice(0,2):o.slice(2),ji:r.tier==='弱'?o.slice(2):o.slice(0,2),help:r.help};
 }
 /* 这张盘的喜用是照什么取的，一句话：身强、身弱，或者强弱居中照用神取 */
-const xiWhy=x=>x.lean?`${HELP} ${x.help} 分，在 25 分和 30 分之间，强弱居中，分不出该扶还是该抑；喜用照用神取`:`${HELP} ${x.help} 分，算身${x.tier}`;
+const XN=()=>xiNow().cong?'从格':'扶抑';      // 这张盘的喜用照哪一家：归了从格的照从格，别的照扶抑
+const xiWhy=x=>x.cong?`「强弱」一页的「从格」一行把这张盘归${x.cong}，喜用照从格取`:x.lean?`${HELP} ${x.help} 分，在 25 分和 30 分之间，强弱居中，分不出该扶还是该抑；喜用照用神取`:`${HELP} ${x.help} 分，算身${x.tier}`;
 const xiNow=()=>memo('xi',()=>xiOf(DM,NATAL,true));
 const qsNow=()=>memo('qs',()=>qsOf(DM,NATAL,true)), huaNow=()=>nlNow().hua;
 /* 合化改记前后对照。有改记的盘才有：a 是不改记的强弱计分和喜用，b 是改记以后的（页面用的）；flip 是归的类变了（身弱、强弱居中、身强之间换了一档）。
@@ -3223,7 +3296,7 @@ const qsNow=()=>memo('qs',()=>qsOf(DM,NATAL,true)), huaNow=()=>nlNow().hua;
 const TIER={强:'身强',弱:'身弱',间:'强弱居中'};
 const huaFlip=()=>memo('huaflip',()=>{
   if(!huaNow().moves.length) return null;
-  const a=qsOf(DM,NATAL,false), b=qsNow(), xa=xiOf(DM,NATAL,false), xb=xiNow();
+  const a=qsOf(DM,NATAL,false), b=qsNow(), xa=xiFy(DM,NATAL,false), xb=xiFy(DM,NATAL,true);      // 两头都是扶抑的：归了从格的盘另由「从格」一行说改记前后归不归
   return {a,b,xa,xb,flip:a.tier!==b.tier};
 });
 /* 一句话：不改记是多少分、算什么，改记以后是多少分、算什么；归的类变了的，喜用也写出来 */
@@ -3277,7 +3350,14 @@ function yongHua(tier,to,de,el){
   if(r.hua.you) r.yong=k((to+1)%5); else r.pair=[k((to+4)%5),k(to)];
   return yongShen(r,el);
 }
+/* yongFy 是照强弱（和化气格）取的；yongOf 是页面用的：带合化算、归了从格的盘，用神照从格取，喜的几类并列（pair，所从的一类在最前面），
+   不分喜神、忌神、仇神、闲神：任铁樵「闲神」一节的分法是照扶抑的用神举的例子，套到从格上和书里的喜忌对不上（从财的食神和伤官会落成仇神）。fy 里留着照强弱会取什么 */
 function yongOf(dm,ps,hua){
+  const fy=yongFy(dm,ps,hua); if(hua!==true) return fy;
+  const c=congOf(dm,ps); if(!c.ok) return fy;
+  return {tier:fy.tier,yong:null,pair:CONG_XJ[c.kind].xi.slice(),heavy:[],you:null,shen:null,hua:null,tie:false,borrow:false,side:null,cong:c.kind,cat:fy.cat,el:fy.el,fy};
+}
+function yongFy(dm,ps,hua){
   const de=gEl(dm), sc=hua?nlScoreHua(ps):nlScore(ps), s=sc.sum, el=[0,1,2,3,4].map(k=>s[(de+k)%5]), cat=el.slice();
   // 不算日主自己那一笔：合化成立时它已经改记到化神那一行，在它实际所在的那一行里减。原来固定从比肩劫财里减 5 分，
   // 日干化掉的盘会减成负数、多算别的一行（2026-11-17 审阅报告 R1）
@@ -3296,6 +3376,7 @@ function yongSay(bare){      // bare：放进点开的解释里，不带「点�
   // 用神那一行在原局有多少：有余、不足照 12 分分；一分也没有的，照实说原局里没有这一类字（2026-11-17 内容审阅 C3 的例子里用神是 0 分，原来没有说）
   const shen=()=>{const n=y.el[y.yong];return (n?`${CAT[y.yong][0]}在原局 ${n} 分，${y.you?'超过':'没有超过'}五行平均的 12 分，算${y.you?'有余':'不足'}`:`原局里没有${CAT[y.yong][0]}，算不足`)+'，照同书「闲神」一节的注分出喜神、忌神、仇神、闲神。'+(bare?'':'点各项看依据。');};
   const two='两类用神分不出喜神、忌神。'+(bare?'':'点「用神」看原文。');
+  if(y.cong) return `这张盘归${y.cong}，见「强弱」一页的「从格」一行。从格的盘不照强弱取用神，顺着所从的一方取：${bare?CONG_XJ[y.cong].yong():CONG_XJ[y.cong].plain}。这里把喜的${cn(y.pair.length)}类并列：${y.pair.map(catEl).join('、')}，不再分喜神、忌神、仇神、闲神。`+(bare?'':'点「用神」看依据。');
   if(y.hua){      // 化气格：照注里以化神为体，有余取泄它的一行，不足取生它的和它自己两类
     const de=gEl(DM), H=EL[y.hua.to], E=k=>EL[(de+k)%5];
     const pre=`这张盘合化气格的条件，化${H}。${NOTE}说化得真的盘以化神为体，就是拿化神当全盘的主体。化神${H} ${y.el[(y.hua.to-de+5)%5]} 分，${y.hua.you?'超过':'没有超过'}五行平均的 12 分，算${y.hua.you?'有余':'不足'}，`;
@@ -3339,6 +3420,11 @@ function xYong0(nm){
   if(i===0){
     const t=`用神 · ${k!==null?catEl(k):y.pair?y.pair.map(catEl).join('、'):'不定'}`;
     const what=['是什么',`八字里拿来作主、全盘依赖的那一类字。任铁樵《滴天髓阐微》「体用」一节的注：${q('tc_yong')}。《千里命稿》把看强弱之后的一步叫取用神：${q('ql_yb')}。`];
+    if(y.cong) return {t,p:[what,      // 从格：顺着所从的一方取
+      ['依据',`从格的盘不照强弱取用神。《滴天髓》「从象」一节的注：${q('tc_cz')}。${CONG_XJ[y.cong].yong()}。喜什么忌什么，见「喜用」的解释。`],
+      ['这张盘',yongSay(true)],
+      ['别家',`不归从格的话，照任铁樵「体用」一节的注按强弱取，这张盘的用神会是${y.fy.yong!==null?catEl(y.fy.yong):y.fy.pair.map(catEl).join('和')}，和这里不在一边。哪种盘算从格，各书宽严不一；页面认从格的三条是照典籍的命例调的，见「强弱」一页的「从格」一行。任铁樵「闲神」一节分喜神、忌神、仇神、闲神，举的是照强弱取用神的例子，套到从格上和书里说的喜忌对不上，所以这里不分。`],
+      note]};
     if(y.hua) return {t,p:[what,      // 化气格：以化神为体
       ['依据',`同一节的注讲日干合化成格的盘：${q('tc_hua')}页面拿「强弱」一页「合化」一行照《千里命稿》外格篇核对的化气格条件当「化之真者」。化神有余、不足书里没有给界线，页面拿化神那一行的五行能量和五行平均的 12 分比；「生助」照生化神的和化神同一行的两类取。`],
       ['这张盘',yongSay(true)],
@@ -3351,7 +3437,7 @@ function xYong0(nm){
       ['别家',`《千里命稿》讲建禄格时列的取法，身弱三条和任铁樵一样：${q('ql_y1')}，${q('ql_y2')}，${q('ql_y3')}。身强时它说${q('ql_y4')}，和任铁樵一样；比肩和劫财多时它说${q('ql_y5')}，又说${q('ql_y6')}，任铁樵取的是食神和伤官。另外两家取用神的办法：《子平真诠》从月令取，见「格局」一页的「格局参考」；《穷通宝鉴》看季节取，见这一页的「调候参考」。日主弱到极点、合从格条件的盘，照从格的书是顺着最强的一方取，见「强弱」一页的「从格」一行。`],
       note]};
   }
-  if(k===null) return {t:`${nm} · 不定`,p:[['是什么',nm==='喜神'?`任铁樵的注：${q('tc_xi')}。`:nm==='忌神'?`任铁樵的注：${q('tc_ji')}。`:nm==='闲神'?`任铁樵的注：${q('tc_xian')}。`:`任铁樵的注里，仇神只在用木的例子里出现：${q('tc_mu')}。`],['这张盘',y.pair?`用神是${y.pair.map(catEl).join('和')}两类。「闲神」一节分这几个名目，举的是用木一个用神的例子，两类用神分不出来。`:'用神没有定，这几个名目也就分不出来。'],note]};
+  if(k===null) return {t:`${nm} · 不定`,p:[['是什么',nm==='喜神'?`任铁樵的注：${q('tc_xi')}。`:nm==='忌神'?`任铁樵的注：${q('tc_ji')}。`:nm==='闲神'?`任铁樵的注：${q('tc_xian')}。`:`任铁樵的注里，仇神只在用木的例子里出现：${q('tc_mu')}。`],['这张盘',y.cong?`这张盘归${y.cong}，用神照从格取，喜的几类并列，不分这几个名目。`:y.pair?`用神是${y.pair.map(catEl).join('和')}两类。「闲神」一节分这几个名目，举的是用木一个用神的例子，两类用神分不出来。`:'用神没有定，这几个名目也就分不出来。'],note]};
   const side=x.xi?(x.xi.includes((de+k)%5)?'喜用':'忌'):'';
   const uk=y.yong, ue=EL[(de+uk)%5], rel=['生用神的','用神所生的','用神所克的','克用神的'][({xi:y.you?1:0,ji:y.you?3:2,chou:y.you?0:3,xian:y.you?2:1})[YONG_SHEN[i][1]]];
   return {t:`${nm} · ${catEl(k)}`,p:[
@@ -3381,8 +3467,8 @@ function yunBasis(){
   const u=y.yong!==null?(de+y.yong)%5:null, s=y.shen?(de+y.shen.xi)%5:null, pw=y.pair&&y.pair.map(k=>(de+k)%5);
   const ys=u!==null?{want:[u,s],name:'用神和喜神',short:`用神${EL[u]}和喜神${EL[s]}`}:{want:pw,name:'用神',short:`用神${elNames(pw)}`};
   if(mode==='ys') return {mode,...ys,parts:[ys],max:13,canYs,canSum};
-  const same=fy.want.length===2&&fy.want.every(e=>ys.want.includes(e));      // 两种取的是同样两行：相加就是翻一倍
-  fy.both=`扶抑的喜用（${elNames(fy.want)}）`; ys.both=u!==null?`用神、喜神（${EL[u]}、${EL[s]}）`:`用神（${elNames(pw)}）`;      // 化气格化神不足的盘，用神是两类
+  const same=fy.want.length===ys.want.length&&fy.want.every(e=>ys.want.includes(e));      // 两种取的是同样几行（强弱居中的、归了从格的）：相加就是翻一倍
+  fy.both=`${XN()}的喜用（${elNames(fy.want)}）`; ys.both=u!==null?`用神、喜神（${EL[u]}、${EL[s]}）`:`用神（${elNames(pw)}）`;      // 化气格化神不足的盘，用神是两类
   return {mode:'sum',want:[0,1,2,3,4].filter(e=>fy.want.includes(e)||ys.want.includes(e)),name:'两种相加',short:`${fy.both}加上${ys.both}`,parts:[fy,ys],max:26,same,canYs,canSum};
 }
 /* 外来的一柱（大运、流年、流月、流日）带来的 13 分里，照上面那种看法算进去的五行占几分。parts 是每一种看法各几分，score 是它们的和；
@@ -3806,9 +3892,10 @@ function duizhaoRow(){
   const sides=[fu.length?`${fu.join('、')}帮扶日主`:'',ke.length?`${ke.join('、')}克泄日主`:''].filter(Boolean).join('，');
   // 调候点到的字，在扶抑取的喜用里算喜用还是算忌：两家各取各的，相反的时候要说出来（2026-12-03 复核：调候指向金水为用，扶抑却把金水算忌，页面没有提示）
   const x=xiNow(), inXi=th.filter(s2=>x.xi&&x.xi.includes(gEl(s2))).map(gN), inJi=th.filter(s2=>x.ji&&x.ji.includes(gEl(s2))).map(gN);
-  const fy=!th.length||!x.xi?'':inJi.length&&!inXi.length?`调候点到的${inJi.join('、')}，在「喜忌」一页扶抑的那一块都算忌，两家相反`
-    :inXi.length&&!inJi.length?`调候点到的${inXi.join('、')}，也在扶抑的喜用里`
-    :inXi.length?`调候点到的字里，${inXi.join('、')}在扶抑的喜用里，${inJi.join('、')}算忌`:'';
+  const inNo=th.filter(s2=>x.xi&&!x.xi.includes(gEl(s2))&&!(x.ji||[]).includes(gEl(s2))).map(gN);      // 两边都不算的：闲神那一行，或者从格的书没有说的那一类
+  const fy=!th.length||!x.xi?'':inJi.length&&!inXi.length&&!inNo.length?`调候点到的${inJi.join('、')}，在「喜忌」一页${XN()}的那一块都算忌，两家相反`
+    :inXi.length&&!inJi.length&&!inNo.length?`调候点到的${inXi.join('、')}，也在${XN()}的喜用里`
+    :'调候点到的字里，'+[inXi.length?`${inXi.join('、')}在${XN()}的喜用里`:'',inJi.length?`${inJi.join('、')}算忌`:'',inNo.length?`${inNo.join('、')}两边都不算`:''].filter(Boolean).join('，');
   return {k:'三行对照',dd:`${a}，调候一行点到${ts}`+(hit?`，${hit}`:'')+`。强弱一行归到${qrName(r)}；照它的分法，${sides}`+(fy?`。${fy}`:''),t:'三行对照',p:[
     ['是什么','强弱参考、格局参考、调候参考三行各照一本书走了一遍，入手的地方不同：《千里命稿》看强弱，《子平真诠》从月令定格局，《穷通宝鉴》按季节看调候。这一行把三行各自落在哪些字上摆在一起，只看重合不重合。'],
     ['格局和调候',(fixed?`格局一行从月令${g.mz}出发，落在${gs}上。`:`格局一行归在${cls}一类时，用神要在别处另取，要找的是天干上的财、正官、七杀、食神和伤官。这张盘的天干上`+(gj.length?`有${gs}。`:'一个也没有。'))
@@ -4494,27 +4581,54 @@ function huaRow(){
   return {k:'合化',dd:`天干：${gd}；地支：${zd}${fd}`,t:'合化',p:[
     ['是什么','天干五合、地支三合三会，合成以后可能化成另一种五行，化出来的那一行叫化神。合化成立的字，这一页的五行能量改记到化神，强弱计分、喜用、用神都跟着变。不成立的只合不化，分数照旧。'],
     ['天干',`照《千里命稿》：${q('ql_h1')}，${q('ql_h2')}。要和日干紧贴（月干或时干），生在化神当令的月份（例如${q('ql_h3')}），四柱不见克化神的字。外格篇把这样的盘叫化气格，又列了被克、被妒、被别的合化所克三种破格，和几种转败为成，页面照着核对。成了化气格，${q('ql_h6')}。`],
-    ['地支',`照《千里命稿》补充篇：六合${q('ql_z1')}，不改记；三会、三合要三支全，中间${q('ql_z2')}；三会${q('ql_z5')}；三合的${q('ql_z3')}；${q('ql_z4')}。两支里有旺支的半合，书里说力量仅次于三支全，页面不改记。一局里同一个字有两个的，书里说不算妒合，${q('ql_z6')}，页面两个都改记。另有一条是页面自己定的，书里没有：四个天干里有克化神的字，地支这一局就不改记。书里只在天干的化气格讲不见克化神的字；地支合局不查的话，月支加倍的分数会整块挪走，天干明明克着它，强弱却能整个翻过来。`],
+    ['地支',`照《千里命稿》补充篇：六合${q('ql_z1')}，不改记；三会、三合要三支全，中间${q('ql_z2')}；三会${q('ql_z5')}；三合的${q('ql_z3')}；${q('ql_z4')}。两支里有旺支的半合，书里说力量仅次于三支全，页面不改记。一局里同一个字有两个的，书里说不算妒合，${q('ql_z6')}，页面两个都改记。另有一条是页面自己定的，书里没有：年、月、时三个天干里有克化神的字，又没有被紧贴的天干合住，地支这一局就不改记。书里只在天干的化气格讲不见克化神的字；地支合局不查的话，月支加倍的分数会整块挪走，天干明明克着它，强弱却能整个翻过来。`],
     ['这张盘',here+huaFlipSay()],
     ['冲、刑、害、破',`这四样不改分数，书里没有说增减多少。冲，《千里命稿》只讲谁胜谁负、远近轻重：${q('ql_c1')}；年支和时支相冲${q('ql_c2')}；辰戌丑未相冲${q('ql_c3')}。刑，${q('ql_x1')}；害，${q('ql_x2')}。任铁樵说${q('tc_xing')}，${q('tc_hai')}，${q('tc_po')}。`],
     ['别家',`徐乐吾的评注比《千里命稿》严：${q('zj_h1')}照它，成了化气格，别的天干也不化。`],
     ['注意',`化气格是外格，就是正格以外的特殊格局。《千里命稿》说${q('ql_h4')}，喜忌跟着化神走；「强弱」一页的强弱和「喜忌」一页的扶抑照原来的日干算，遇到化气格只能对照着看。「喜忌」一页的用神照任铁樵《滴天髓阐微》以化神为体，化神有余取泄它的，不足取生它、助它的。分数怎么改是照书里的规则落下来的，书里没有给分数。`]]};
 }
-/* 「从格」一行：照 congOf 核对真从的条件，列出四柱里帮日主的字。只核对，不替这张盘定是不是从格；喜用仍照扶抑取。 */
+/* 「从格」一行：照 congOf 归类，写出数出来的分数和位置、照哪本书喜什么忌什么、真从还是假从。
+   归了从格的盘，页面的喜用、用神和大运流年的评分都跟着照从格取（2026-12-03 用户说「跟着换」），这一行写明照扶抑会是什么 */
+const congEl=a=>{const de=gEl(DM);return a.map(k=>`${EL[(de+k)%5]}（${CAT[k][0]}）`).join('、');};
 function congRow(){
-  const c=congNow(), at=x=>x.pos==='干'?`${x.k}干${x.ch}`:`${x.k}支${x.z}里的${x.ch}`, roots=c.roots.map(at).join('、');
-  return {k:'从格',
-    dd:c.ok?'合：四柱里没有一点比肩、劫财、正印、偏印；照从格的书，喜忌和扶抑相反'
-      :`不合：四柱里有 ${c.helps.length} 处比肩、劫财、正印、偏印，`+(c.roots.length?`其中${roots}是日主的根`:'不过日主在地支里没有根'),
-    t:'从格',p:[
-      ['是什么','日主弱到极点、四柱里又没有帮它的字时，有的书不再扶它，改为顺着盘里最强的一方走，叫从格，现在也常说从弱。照从格，喜忌和扶抑正好相反。这一行只核对书里的条件，看的是有没有帮手，不看分数。'],
-      ['这张盘',c.ok?'年、月、时三个天干和四个地支里藏的天干，没有一个是比肩、劫财、正印、偏印，合这一行核对的条件。页面的喜用仍照扶抑取，见「喜忌」一页。'
-        :`四柱里帮日主的字：${c.helps.map(x=>`${at(x)}（${god(x.ch)}）`).join('、')}。`+(c.roots.length?`${roots}和日主同类，就是它的根。`:'日主在地支里没有同类的字，也就是没有根。')+'有一处就不合这一行核对的条件。'],
-      ['典籍',`《滴天髓》说${q('dts_cong')}，注里讲什么算真从：${q('dts_cong2')}。《三命通会》卷五「弃命从煞」也说${q('smth_cong')}。页面照这两处，天干（不算日主自己）和地支里藏的天干都算，有一处比肩、劫财、正印、偏印就不合。`],
-      ['异文',`也有不这么严的说法。《滴天髓》论假从：${q('dts_jiacong')}，就是中间有一点帮手也可以从，只是算假从。怎样算「有所助」，书里没有能照着数的条件，这一行不核对；这里写「不合」的盘，照假从的说法仍可能论作从格。`],
-      ['阴干和阳干',`徐乐吾的《子平真诠评注》把阴干、阳干分开讲，先引《滴天髓》${q('zj_c1')}。阳干${q('zj_c2')}；阴干在正财、偏财、正官、七杀偏盛时照样从，${q('zj_c3')}。这张盘的日主${DMN}是${yy(DM)}干。这一行的核对不分阴阳，照的是上面那条最严的条件。`],
-      ['注意',`强弱计分只有 25 分、30 分两道线，没有「极弱」一档，也没有给从格的分数线，所以页面不按分数分出极弱、从弱。更细的分档见上面「强弱参考」一行，《千里命稿》把这张盘归${qrName(qrNow())}。日主强到极点的一头也有专旺一类的说法，页面没有核对。`]]};
+  const c=congNow(), de=gEl(DM), K='年月日时', at=x=>x.pos==='干'?`${x.k}干${x.ch}`:`${x.k}支${x.z}里的${x.ch}`;
+  const xj=c.ok?CONG_XJ[c.kind]:null, moved=i=>huaNow().moves.some(m=>m.pos==='支'&&m.i===i);
+  const zSay=i=>`${K[i]}支${NATAL[i].z}`+(moved(i)?`（合局改记${EL[(de+c.zc[i])%5]}）`:''), zGod=i=>moved(i)?CAT[c.zc[i]][0]+'一类':god(HID[NATAL[i].z][0]);
+  const rootsZ=[0,1,2,3].filter(i=>c.zc[i]===0).map(zSay).join('、');
+  const why=[c.over?`帮日主的字有 ${c.help} 分，超过 ${CONG_T} 分`:'',c.root?`${rootsZ}的本气和日主同类，是日主的根`:'',c.ling&&c.zc[1]!==0?`月令${NATAL[1].z}的本气是${CAT[4][0]}，帮日主`:''].filter(Boolean);
+  const wang=c.kind==='从旺'||c.kind==='从强', helpsSay=c.helps.map(x=>`${at(x)}（${god(x.ch)}）`).join('、');
+  const dd=c.hua?'不归从格：这张盘合化气格的条件，照化气格看，见「合化」一行'
+    :wang?`归${c.kind}：年、月、时三个天干和四个地支的本气全是帮日主的字；照书喜${congEl(xj.xi)}，忌${congEl(xj.ji)}`
+    :c.ok?`归${c.kind}${c.tier==='假'?'（假从）':''}：帮日主的字只有 ${c.help} 分，日主没有根，月令也不帮；照书喜${congEl(xj.xi)}，忌${congEl(xj.ji)}`
+    :`不归从格：${why.join('；')}`;
+  const fact=`照「五行能量」的算法（${huaNow().moves.length?'合化成立的照化出的五行算':'这张盘没有合化改记'}），日主自己的 5 分不算，其余 55 分里：比肩和劫财 ${c.cat[0]} 分、正印和偏印 ${c.cat[4]} 分，帮日主的合起来 ${c.help} 分；食神和伤官 ${c.cat[1]} 分、正财和偏财 ${c.cat[2]} 分、正官和七杀 ${c.cat[3]} 分。`
+    +`三个天干：${[0,1,3].map(i=>`${K[i]}干${NATAL[i].g}是${god(NATAL[i].g)}`).join('，')}。四个地支的本气：${[0,1,2,3].map(i=>`${zSay(i)}是${zGod(i)}`).join('，')}。`;
+  const topN=c.top?CAT[c.top][0]:'';
+  const concl=c.hua?'这张盘合「合化」一行核对的化气格条件，日主自己也化了，照化气格看，不归从格。'
+    :wang?`三个天干和四支本气全是帮日主的字，正印和偏印 ${c.cat[4]} 分，比肩和劫财 ${c.cat[0]} 分，${c.kind==='从强'?'印更重，归从强':'归从旺'}。`
+    :c.ok?`三条都合：帮日主的 ${c.help} 分，不超过 ${CONG_T} 分；四个地支的本气没有比肩和劫财，日主没有根；月令${NATAL[1].z}的本气不帮日主。食神和伤官、正财和偏财、正官和七杀三类里，${topN}的分数最高`
+      +(c.kind==='从势'?`，不过三类都不少于 ${CONG_SHI} 分，分不出主次，归从势。`
+        :c.via==='财生杀'?'，但它不透干，正官和七杀透干，分数也有它的六成，算财生杀，归从杀。'
+        :c.via?'，但它不透干，食神和伤官透干，分数也有它的六成，算食神和伤官生财，归从儿。':`，归${c.kind}。`)
+    :`三条里有不合的：${why.join('；')}。所以不归从格。`;
+  // 有合化改记的盘：不算改记归不归、归哪一类不一样的，写出来
+  const c0=huaNow().moves.length?congOf(DM,NATAL,false):null, flip=c0&&c0.kind!==c.kind?`不算合化改记的话，这张盘${c0.ok?'归'+c0.kind:'不归从格'}：归不归全看这一局算不算化，见下面「合化」一行。`:'';
+  const zj=c.strict?'这张盘连藏干在内，没有一个比肩、劫财、正印、偏印，合最严的真从条件。'
+    :`这张盘里帮日主的字有：${helpsSay}。`+(c.ok&&!wang?(c.tier==='假'?'有的还在天干或者地支的本气上，照任铁樵的说法是假从。':'都藏在地支的中气、余气里，天干和地支的本气上没有；照最严的说法仍算不得真从。'):'');
+  return {k:'从格',dd,t:c.ok?`从格 · ${c.kind}`:'从格',p:[
+      ['是什么','日主弱到极点、盘里又没有什么帮它的字时，有的书不再扶它，改为顺着盘里最旺的一方走，叫从格。顺着正财和偏财叫从财，顺着正官和七杀叫从杀（正官多的也叫从官），顺着食神和伤官叫从儿，三类都旺、分不出主次叫从势。反过来，满盘都是帮日主的字，旺到没法抑，也顺着它：比肩和劫财为主叫从旺，正印和偏印更重叫从强。照从格，喜忌和扶抑不一样，多半相反。'],
+      ['怎么认',`页面把书里的条件落成能数的三条。分数用「五行能量」的算法，日主自己的 5 分不算，其余 55 分；位置看年、月、时三个天干和四个地支的本气，地支合局成立的照化出的五行算。一，帮日主的字（${HELP}）合起来不超过 ${CONG_T} 分。二，四个地支的本气没有比肩和劫财，就是日主没有根。三，月令的本气不帮日主。三条都合，再看食神和伤官、正财和偏财、正官和七杀哪一类分数最高，就归哪一类；三类都不少于 ${CONG_SHI} 分的归从势。有一处例外：正财和偏财最高却不透干，正官和七杀透干、分数又有它的六成，算财生杀，归从杀；食神和伤官同理，归从儿。另一头，三个天干和四支本气全是帮日主的字，归从旺；其中正印和偏印的分数更高的归从强。合化气格条件的盘照化气格看，不归从格。`],
+      ['这张盘',fact+concl+flip],
+      ['喜忌',xj?`${xj.say()}。落在这张盘上，喜${congEl(xj.xi)}，忌${congEl(xj.ji)}。「喜忌」一页的喜用、用神和大运流年选择器里的条，都照这里取。不归从格、照扶抑的话，这张盘算${TIER[xiNow().fy.tier]}，喜用会是${elNames(xiNow().fy.xi)}，和这里不在一边。`
+        :`这张盘不归从格，喜忌照扶抑，见「喜忌」一页。书里各种从格的喜忌分开讲：${CONG_XJ.从财.say()}；${CONG_XJ.从杀.say()}；${CONG_XJ.从儿.say()}；${CONG_XJ.从旺.say()}；${CONG_XJ.从强.say()}；${CONG_XJ.从势.say()}。`],
+      ['典籍',`《滴天髓》说${q('dts_cong')}。任铁樵的注：${q('tc_cf')}；又说从旺、从强、从气、从势${q('tc_cs3')}，是他自己立的。从旺，${q('tc_cw')}。从强，${q('tc_cq')}。从势，${q('tc_cs1')}。从儿他放在「顺局」一节：${q('tc_ce1')}；${q('tc_ce2')}。《千里命稿》外格篇讲从财是${q('ql_g1')}，从杀是${q('ql_g16')}；从旺和从强的分别，它说${q('ql_g14')}，从强是${q('ql_g15')}。`],
+      ['真从和假从',`《滴天髓》注里的真从很严：${q('dts_cong2')}。《三命通会》卷五「弃命从煞」也说${q('smth_cong')}。也有不这么严的：《滴天髓》论假从，${q('dts_jiacong')}；任铁樵说假从是${q('tc_jc1')}，${q('tc_jc2')}。${zj}`],
+      ['阴干和阳干',`徐乐吾的《子平真诠评注》把阴干、阳干分开讲，先引《滴天髓》${q('zj_c1')}。阳干${q('zj_c2')}；阴干在正财、偏财、正官、七杀偏盛时照样从，${q('zj_c3')}。这张盘的日主${DMN}是${yy(DM)}干。页面的三条不分阴阳。`],
+      ['对不上的',`三条和 ${CONG_T} 分、${CONG_SHI} 分、六成这几个数，是页面照典籍的命例调出来的，书里没有给数。拿《千里命稿》外格篇和《滴天髓阐微》「从象」「假从」「顺局」三节的 ${CONG_EG.n} 个命例核对：${CONG_EG.hit} 个认得出，归类也和书里一样；${CONG_EG.n-CONG_EG.hit} 个认不出。认不出的几个，日主还有根，或者帮它的字不少，书里看的是这些字被冲、被合、被克以后使不上力，页面数不出来；其中一个是任铁樵说的从气，页面没有这一类。所以这里写不归从格的盘，照书里的看法仍可能论从。反过来，这三条也不算严：随机的出生时间里大约一成归了从格，其中七成左右是假从。`],
+      ['注意',`归了从格的盘，「喜忌」一页的喜用、用神和大运流年选择器里的条都照从格取；不归的照扶抑。归不归只差一两分的盘，两种取法正好相反，要对照着看。更细的强弱分档见上面「强弱参考」一行，《千里命稿》把这张盘归${qrName(qrNow())}。曲直、炎上、稼穑、从革、润下这几种一行独旺的格，《千里命稿》也列在外格里，页面没有核对。`]]};
 }
+/* 典籍命例核对的结果，写进「从格」的解释；检查脚本拿 28 个命例逐个跑，数对不上就报错 */
+const CONG_EG={n:28,hit:23};
 /* 日主一页最上面的四项，照排盘软件里常见的那张小卡片：日主属性、阴阳参考、旺衰参考、格局参考。
    前两项是盘面上的事实，就是「日主」「阴阳」两行。后两项是「强弱」「格局」两页的结论，写明照的是哪本书、哪种算法，点开是那一行的解释。 */
 function quadItems(){
@@ -4658,7 +4772,7 @@ function readPan(){
 function readYun(){
   return box('解读 · 现在选中的四层',
     `<div class="cols"><p>大运从月柱推出来，十年一步。${yunWhy(3)}。流年、流月、流日是那一年、那个月、那一天本身的干支，所有人都一样。读法相同：把选中的干支当成临时加进盘里的一柱，先看它是${DMN}的什么十神，再看它和原局的字有什么合冲。</p>`+
-    `<p>下面每一层后面都说它对${DMN}是加力还是减力：生身、帮身是加力，泄身、耗身、克身是减力。加力减力本身不分好坏。`+(xiNow().lean?`这张盘强弱居中，喜用照用神取，是${elNames(xiNow().xi)}。`:`照扶抑，这张盘喜${elNames(xiNow().xi)}。`)+'每一层后面也写了它的 13 分里算进选择器小卡底下那条的有几分，照哪一种看法算见选择器上面的按钮。'+'</p></div>'+
+    `<p>下面每一层后面都说它对${DMN}是加力还是减力：生身、帮身是加力，泄身、耗身、克身是减力。加力减力本身不分好坏。`+(xiNow().cong?`这张盘归${xiNow().cong}，照从格喜${elNames(xiNow().xi)}。`:xiNow().lean?`这张盘强弱居中，喜用照用神取，是${elNames(xiNow().xi)}。`:`照扶抑，这张盘喜${elNames(xiNow().xi)}。`)+'每一层后面也写了它的 13 分里算进选择器小卡底下那条的有几分，照哪一种看法算见选择器上面的按钮。'+'</p></div>'+
     '<dl class="layers" id="layers"></dl>'+
     '<p>传统上说大运是十年的背景，流年是当年的主题，流月和流日一层比一层细，分量也一层比一层轻。大运的天干和地支，有的流派说各管五年，有的说十年合看、以地支为重。</p>');
 }
@@ -4750,18 +4864,19 @@ function noteGw(){return '表里只列位置和关系。宫位是分类的办法
 function noteSy(){
   const x=xiNow();
   return '表里是原局和选中的四层各带来的分数。原局 60 分；外来的一柱天干 5 分，地支 8 分、按藏干分，不加倍，每层 13 分。\n'
-    +(yunBasis().mode==='sum'?`选择器里小卡底下的条现在是扶抑的喜用和${yunBasis().parts[1].name==='用神'?'用神':'用神、喜神'}两种分数相加，见选择器上面的按钮；表里分的两组是扶抑的分法。`
-      :yunBasis().mode==='ys'?`选择器里小卡底下的条现在照${yunBasis().name}算，见选择器上面的按钮；表里分的两组是扶抑的分法。`:x.xi?'表里标着「喜用」的那一组，就是选择器里小卡底下的条画的分数。':'这张盘不定喜用，小卡底下的条画的是帮日主的一组：比肩、劫财、正印、偏印。')
+    +(yunBasis().mode==='sum'?`选择器里小卡底下的条现在是${XN()}的喜用和${yunBasis().parts[1].name==='用神'?'用神':'用神、喜神'}两种分数相加，见选择器上面的按钮；表里分的两组是扶抑的分法。`
+      :yunBasis().mode==='ys'?`选择器里小卡底下的条现在照${yunBasis().name}算，见选择器上面的按钮；表里分的两组是扶抑的分法。`:x.cong?`这张盘归${x.cong}，小卡底下的条照从格的喜用画，是${elNames(x.xi)}；表里分的两组是扶抑的分法，和它不是一回事。`:x.xi?'表里标着「喜用」的那一组，就是选择器里小卡底下的条画的分数。':'这张盘不定喜用，小卡底下的条画的是帮日主的一组：比肩、劫财、正印、偏印。')
     +'最后一列是从原局加到这一层为止，帮日主的一组占累计总分的多少。点每一行的名字看它是怎么加出来的。';
 }
 function noteSyFig(){
   const x=xiNow(), b=yunBasis();
-  if(b.mode==='sum') return `选择器里每张小卡底下的条，是那一柱带来的 13 分里${b.parts[0].both}占的分数，加上${b.parts[1].both}占的分数，满分 26。条的前一段是扶抑，后一段是${b.parts[1].name}，中间空一道缝；同一种五行两种都算的，两段里各画一次，分数也算两遍。`
-    +(b.same?'这张盘两种取的是同样两行，相加就是每一柱的分数翻一倍，高低的次序和单看一种一样。':'')+`\n两种分数直接相加是页面自己的做法，书里没有这样算的；按选择器上面另外两个按钮，看单独的一种。五行能量这套计分本来只算原局，用到大运流年上是页面自己的延伸。`;
+  if(b.mode==='sum') return `选择器里每张小卡底下的条，是那一柱带来的 13 分里${b.parts[0].both}占的分数，加上${b.parts[1].both}占的分数，满分 26。条的前一段是${XN()}的喜用，后一段是${b.parts[1].name}，中间空一道缝；同一种五行两种都算的，两段里各画一次，分数也算两遍。`
+    +(b.same?'这张盘两种取的是同样几行，相加就是每一柱的分数翻一倍，高低的次序和单看一种一样。':'')+`\n两种分数直接相加是页面自己的做法，书里没有这样算的；按选择器上面另外两个按钮，看单独的一种。五行能量这套计分本来只算原局，用到大运流年上是页面自己的延伸。`;
   const y=yongNow();
+  if(b.mode==='ys'&&y.cong) return `选择器里每张小卡底下的条，是那一柱带来的 13 分里${b.short}占几分，满分 13。这张盘归${y.cong}，用神照从格取，喜的几类并列，见「喜忌」一页；按「从格的喜用」看是同一个分数。\n条里一段是一种五行。五行能量这套计分本来只算原局，用到大运流年上是页面自己的延伸。`;
   if(b.mode==='ys') return `选择器里每张小卡底下的条，是那一柱带来的 13 分里${b.short}占几分，满分 13。用神照任铁樵《滴天髓阐微》「体用」一节的注取${y.shen?'，喜神照同书「闲神」一节分':'，取了两类，没有分喜神'}，见「喜忌」一页。`
     +(x.xi?'按选择器上面的「扶抑的喜用」换回扶抑。':'这张盘扶抑取不了喜用，按「扶抑的喜用」画的是帮日主的一组。')+'\n条里一段是一种五行。五行能量这套计分本来只算原局，用到大运流年上是页面自己的延伸。';
-  return (x.xi?`选择器里每张小卡底下的条，是那一柱带来的 13 分里喜用的${elNames(x.xi)}占几分，满分 13。${x.lean?'这张盘强弱居中，喜用照「喜忌」一页的用神取':`喜用照扶抑取：这张盘照强弱计分算身${x.tier}，${x.tier==='弱'?'喜生它的和同它一类的':'喜它所生、它所克和克它的'}`}，依据见「喜忌」一页。`
+  return (x.xi?`选择器里每张小卡底下的条，是那一柱带来的 13 分里喜用的${elNames(x.xi)}占几分，满分 13。${x.cong?`这张盘归${x.cong}，喜用照从格的书取，顺着盘里最旺的一方`:x.lean?'这张盘强弱居中，喜用照「喜忌」一页的用神取':`喜用照扶抑取：这张盘照强弱计分算身${x.tier}，${x.tier==='弱'?'喜生它的和同它一类的':'喜它所生、它所克和克它的'}`}，依据见「喜忌」一页${x.cong?'和「强弱」一页的「从格」一行':''}。`
       :`这张盘照强弱计分在 25 分和 30 分之间，这种算法没有说这一段算强还是算弱，扶抑取不了喜用。选择器里每张小卡底下的条，先画那一柱带来的 13 分里帮日主的${HELP}占几分，满分 13。`
         +(pairHelp()?'这一组正好就是「喜忌」一页照任铁樵的注取的用神。':y.yong!==null||y.pair?`按选择器上面的「用神和喜神」，换成照「喜忌」一页的${y.pair?'用神':'用神和喜神'}画。`:''))
     +'\n条里一段是一种五行。五行能量这套计分本来只算原局，用到大运流年上是页面自己的延伸。';
@@ -4802,7 +4917,7 @@ function readQr(){
 function noteQr(){return '每个天干在哪些地支里有根、哪些字透了出来，见下面「根和透」一页；合、冲、刑、害见「干支关系」一页。那两页都可以跟着大运流年一起看。';}
 function readYs(){
   return box('解读',`<ul class="cols">${lis([
-    '喜用照扶抑一家取：身弱扶它，身强抑它，依据是《滴天髓》的注。日主弱到极点时，有的书改取从格，喜忌反过来。大运流年选择器里每张小卡底下的条，用的就是这里的喜用。',
+    '喜用照扶抑一家取：身弱扶它，身强抑它，依据是《滴天髓》的注。日主弱到极点时，有的书改取从格，喜忌反过来；「强弱」一页的「从格」一行归了从格的盘，喜用和用神都照从格取'+(xiNow().cong?`，这张盘归${xiNow().cong}，就是这样取的。`:'，这张盘不归。')+'大运流年选择器里每张小卡底下的条，用的就是这里的喜用。',
     '用神再细一步，照任铁樵《滴天髓阐微》的注：身弱看克日主、泄日主、耗日主的三类里哪一类最重，身强看正印和偏印、比肩和劫财哪一类重，取出一类作用神；强弱在两条线之间时，照同一段注里讲势均力敌的一句取；合化气格条件的盘，照同一段注以化神为体。再照用神有余还是不足，分出喜神、忌神、仇神、闲神。这几个名目是围着用神分的，和扶抑的两组不一定落在同一边。',
     '格局和调候是另外两种找用神的办法，一种从月令出发，一种看季节。格局见「格局」一页的「格局参考」，调候见上面「调候参考」一行，分别列出《子平真诠》和《穷通宝鉴》怎么说。几本书落在哪些字上，「三行对照」一行摆在了一起；它们不一定一致，这一页不替它们裁决。'])}</ul>`);
 }
@@ -4841,8 +4956,8 @@ function hoursSay(rows,late){      // late：这一天晚上十点以后交的�
   const gs=Object.entries(groups), many=fixed.length+(dyS?1:0)>1;
   return `换时辰，${fixed.join('、')}${dyS?'和大运的干支':''}${many?'都':''}不变，变的是时柱，还有跟着时柱的十神、神煞、关系和命宫、身宫。`+chg+fw+dyc
     +`\n十二个时辰里，强弱计分从 ${Math.min(...hs)} 分到 ${Math.max(...hs)} 分：${cnt('弱')} 个算身弱，${cnt('强')} 个算身强`+(cnt('间')?`，${cnt('间')} 个在两条线之间`:'')+'。'
-    +(gs.length===1?(gs[0][0]?`扶抑取的喜用都一样，是${gs[0][0]}。`:'扶抑都取不了喜用。')
-      :`扶抑取的喜用跟着变：${gs.map(([k,v])=>`${v.join('、')}时${k?'喜'+k:'取不了'}`).join('；')}。`)
+    +(gs.length===1?(gs[0][0]?`喜用都一样，是${gs[0][0]}。`:'都取不了喜用。')
+      :`喜用跟着变：${gs.map(([k,v])=>`${v.join('、')}时${k?'喜'+k:'取不了'}`).join('；')}。`)
     +qy
     +(late?`\n这一天北京时间 ${hm(late.at)} 才交${late.name}，上面十二个时辰照中点排，都在交节之前。交节以后出生的（亥时剩下的那一小段，和晚上 11 点以后），`
       +`${late.name==='立春'?`年柱是${late.yp}、`:''}月柱是${late.mp}`+(late.fw!==rows[0].fw?`，大运改成${late.fw?'顺':'逆'}排`:'')+'，这里没有排到。知道大概的钟点，可以改用「按出生时间」填。':'');
@@ -4924,12 +5039,12 @@ function readTr(){
     hiLo(lys,`${sel.y} 年的十二个月`),
     hiLo(lrs,`${monthGZ(sel.y,sel.m)}月的 ${days.length} 天`)+(days.includes(sel.d)?`选中的${dayGZ(sel.d)}日（${mdText(sel.d)}）${xiPillar(dayGZ(sel.d)).score} 分。`:''),
     b.mode==='sum'?`条越长，这一柱带来的 13 分里，${b.parts[0].both}和${b.parts[1].both}两种分数加起来越多，满分 26。`
-      +(b.same?'这张盘两种取的是同样两行，相加就是每一柱的分数翻一倍，高低的次序和单看一种一样。':'同一种五行两种都算的，算两遍。')
+      +(b.same?'这张盘两种取的是同样几行，相加就是每一柱的分数翻一倍，高低的次序和单看一种一样。':'同一种五行两种都算的，算两遍。')
       +'两种分数直接相加是页面自己的做法，书里没有这样算的。'+luck
-    :`条越长，这一柱带来的 13 分里${what}越多。`+(b.mode==='ys'?`用神照任铁樵《滴天髓阐微》「体用」一节的注取${yongNow().shen?'，喜神照同书「闲神」一节分':''}，见「喜忌」一页。${luck}`:x.lean?`这张盘强弱居中，喜用照「喜忌」一页的用神取，和按「用神和喜神」看是同一个分数。${luck}`:x.xi?`照扶抑的说法，这张盘身${x.tier}，喜用的五行来得多，就是在${x.tier==='弱'?'扶':'抑'}它。《渊海子平》讲行运：${q(x.tier==='弱'?'yh_yun1':'yh_yun2')}。${luck}`
+    :`条越长，这一柱带来的 13 分里${what}越多。`+(x.cong?`这张盘归${x.cong}，${b.mode==='ys'?'用神':'喜用'}照从格的书取，顺着盘里最旺的一方，见「喜忌」一页。${luck}`:b.mode==='ys'?`用神照任铁樵《滴天髓阐微》「体用」一节的注取${yongNow().shen?'，喜神照同书「闲神」一节分':''}，见「喜忌」一页。${luck}`:x.lean?`这张盘强弱居中，喜用照「喜忌」一页的用神取，和按「用神和喜神」看是同一个分数。${luck}`:x.xi?`照扶抑的说法，这张盘身${x.tier}，喜用的五行来得多，就是在${x.tier==='弱'?'扶':'抑'}它。《渊海子平》讲行运：${q(x.tier==='弱'?'yh_yun1':'yh_yun2')}。${luck}`
       :pairHelp()?`这张盘的强弱计分在 25 分和 30 分之间，扶抑取不了喜用。条画的帮日主的一组，正好就是「喜忌」一页照任铁樵的注取的用神。${luck}`
       :'这张盘的强弱计分在 25 分和 30 分之间，扶抑取不了喜用，这里的长短只说帮日主的字多少，不分顺逆。'+(yongNow().yong!==null||yongNow().pair?'按上面的「用神和喜神」，换成照「喜忌」一页的用神算。':'')),
-    '每一层是怎么加出来的、各是什么十神、在它那一排里排第几，点上面表里那一行的名字。扶抑只看是哪一类十神，正和偏不分；也没有算这一柱和原局的合冲，没有分大运的天干、地支各管几年。这些只是这套体系内部的推演，没有证据表明它能预测人生；换成从格、格局、调候的取法，高低可能整个反过来。'])}</ul>`);
+    '每一层是怎么加出来的、各是什么十神、在它那一排里排第几，点上面表里那一行的名字。'+(x.cong?'从格的喜用':'扶抑')+'只看是哪一类十神，正和偏不分；也没有算这一柱和原局的合冲，没有分大运的天干、地支各管几年。这些只是这套体系内部的推演，没有证据表明它能预测人生；换成'+(x.cong?'扶抑':'从格')+'、格局、调候的取法，高低可能整个反过来。'])}</ul>`);
 }
 /* 格局一页的解读：这张盘照《子平真诠》归哪一格，格局组合里有哪几个、哪几个是书里在这一格下面讲的，成和败怎么一起看 */
 function readGj(){
@@ -5110,26 +5225,27 @@ function xPk(k,gz,id){
   // 强弱未定、用神取了印和比劫两类（pair）的盘，ys 只有这两项，没有喜神
   const y=yongNow(), at=kk=>sum[(de+kk)%5], ys=y.yong!==null?[['用神',y.yong],['喜神',y.shen.xi],['忌神',y.shen.ji],['仇神',y.shen.chou],['闲神',y.shen.xian]]:y.pair?y.pair.map(kk=>['用神',kk]):null;
   const B=v.basis, fyWant=x.xi||[(de+4)%5,de], fyScore=fyWant.reduce((a,e)=>a+sum[e],0);
-  const yongIs=y.yong!==null?`「喜忌」一页照任铁樵的注取的用神是${catEl(y.yong)}，喜神是${catEl(y.shen.xi)}`:y.pair?`「喜忌」一页照任铁樵的注取的用神是${y.pair.map(catEl).join('和')}两类`:'';
+  const yongIs=y.yong!==null?`「喜忌」一页照任铁樵的注取的用神是${catEl(y.yong)}，喜神是${catEl(y.shen.xi)}`:y.cong?`「喜忌」一页照从格取的用神是${y.pair.map(catEl).join('、')}`:y.pair?`「喜忌」一页照任铁樵的注取的用神是${y.pair.map(catEl).join('和')}两类`:'';
   const notIn=rest.length?`${B.mode==='sum'?'两种都不算的':'不算的'}：${rest.map(o=>o.say.replace(/（(.*)）$/,'是$1')).join('，')}。`:'';
   const has=(n,w)=>n?`占 ${n} 分：${pick(w)}。`:'一分也没有。';
   let first;
   if(B.mode==='sum'){      // 两种相加：两种各几分、加起来几分，两种都算的五行算了两遍
     const [a,b]=v.parts, dup=B.parts[0].want.filter(e=>B.parts[1].want.includes(e)&&sum[e]);
-    first=['两种相加',(B.same?`扶抑取的喜用是${elNames(x.xi)}；${yongIs}，两种取的是同样两行。这一柱的 13 分里它们`
+    first=['两种相加',(B.same?`${XN()}取的喜用是${elNames(x.xi)}；${yongIs}，两种取的是同样几行。这一柱的 13 分里它们`
         +(a?`${has(a,v.want)}两种相加就是这 ${a} 分算两遍，${v.score} 分，就是小卡底下那条的长短，满分 26。`:'一分也没有，两种相加也是 0 分，小卡底下的条是空的。')
-      :`扶抑取的喜用是${elNames(x.xi)}，这一柱的 13 分里它们${has(a,B.parts[0].want)}${yongIs}，它们${has(b,B.parts[1].want)}两个数加起来 ${v.score} 分，就是小卡底下那条的长短，满分 26。`
+      :`${XN()}取的喜用是${elNames(x.xi)}，这一柱的 13 分里它们${has(a,B.parts[0].want)}${yongIs}，它们${has(b,B.parts[1].want)}两个数加起来 ${v.score} 分，就是小卡底下那条的长短，满分 26。`
         +(dup.length?`${dup.map(e=>`${EL[e]} ${sum[e]} 分`).join('、')}两种都算，加的时候算了两遍。`:''))+notIn+'两种分数直接相加是页面自己的做法，书里没有这样算的。'];
   }else{
-    const head=B.mode==='ys'?`照用神：${yongIs}，这一柱的 13 分里它们`:x.lean?`这张盘强弱居中，喜用照用神取，是${elNames(x.xi)}，这一柱的 13 分里它们`:x.xi?`扶抑取的喜用是${elNames(x.xi)}，这一柱的 13 分里它们`:`这张盘不定喜用，条画的是帮日主的${elNames(v.want)}，`;
+    const head=B.mode==='ys'?`照用神：${yongIs}，这一柱的 13 分里它们`:x.cong?`这张盘归${x.cong}，照从格喜${elNames(x.xi)}，这一柱的 13 分里它们`:x.lean?`这张盘强弱居中，喜用照用神取，是${elNames(x.xi)}，这一柱的 13 分里它们`:x.xi?`扶抑取的喜用是${elNames(x.xi)}，这一柱的 13 分里它们`:`这张盘不定喜用，条画的是帮日主的${elNames(v.want)}，`;
     first=[B.name,head+has(v.score,v.want)+notIn+'这就是小卡底下那条的长短，满分 13。'];
   }
   return {t:`${gz}${({大运:'运',流年:'年',流月:'月',流日:'日'})[k]} · ${B.mode==='sum'?'两种相加':B.mode==='ys'?B.name:x.xi?'喜用':'帮日主的'} ${v.score} 分`,p:[
     first,
     // 强弱居中的盘（x.lean）喜用就是照用神取的，两种看法是同样两行，对照的那一段只说一句
-    B.mode==='ys'?['照扶抑',x.lean?'这张盘强弱居中，扶抑的喜用就是照用神取的，按「扶抑的喜用」看是同一个分数。':`${x.xi?`扶抑取的喜用是${elNames(x.xi)}`:`这张盘不定喜用，帮日主的是${elNames(fyWant)}`}，这一柱里它们占 ${fyScore} 分。按选择器上面的「扶抑的喜用」，小卡底下的条就照扶抑画。`]
+    B.mode==='ys'&&x.cong?['照从格的喜用','这张盘归了从格，喜用和用神取的是同样几行，按「从格的喜用」看是同一个分数。']
+      :B.mode==='ys'?['照扶抑',x.lean?'这张盘强弱居中，扶抑的喜用就是照用神取的，按「扶抑的喜用」看是同一个分数。':`${x.xi?`扶抑取的喜用是${elNames(x.xi)}`:`这张盘不定喜用，帮日主的是${elNames(fyWant)}`}，这一柱里它们占 ${fyScore} 分。按选择器上面的「扶抑的喜用」，小卡底下的条就照扶抑画。`]
       :ys&&B.mode==='sum'?['照用神',`这一柱里${ys.map(([n,kk])=>`${n}${EL[(de+kk)%5]} ${at(kk)} 分`).join('、')}。`]
-      :y.pair?['照用神',x.lean?`${yongIs}，就是上面的喜用。`
+      :y.pair?['照用神',x.lean||x.cong?`${yongIs}，就是上面的喜用。`
         :`${yongIs}。这一柱里${ys.map(([n,kk])=>`${n}${EL[(de+kk)%5]} ${at(kk)} 分`).join('、')}，合起来 ${at(y.pair[0])+at(y.pair[1])} 分。按选择器上面的「用神和喜神」，小卡底下的条就照用神画。`]
       :ys?['照用神',`「喜忌」一页照任铁樵的注取的用神是${catEl(y.yong)}。这一柱里${ys.map(([n,kk])=>`${n}${EL[(de+kk)%5]} ${at(kk)} 分`).join('、')}；用神和喜神合起来 ${at(y.yong)+at(y.shen.xi)} 分${x.lean?'，就是上面喜用的分。':'。按选择器上面的「用神和喜神」，小卡底下的条就照用神画。'}`]:null,
     ['怎么分',its.map(o=>o.say).join('，')+'。一共 13 分。'],
@@ -5153,23 +5269,42 @@ const ordCn=n=>n===2?'二':cn(n);      // 第几：第二不说「第两」
 /* 忌：和喜用相对的一组五行。扶抑一家身弱时忌泄它、耗它、克它的三行，身强时忌帮它的两行。依据和别家的取法在「喜用」的解释里，这里不重复 */
 function xJi(){
   const x=xiNow(), de=gEl(DM), list=a=>a.map(e=>`${EL[e]}（${CAT[(e-de+5)%5][0]}）`).join('、');
+  if(x.cong){      // 归了从格的盘：照从格的书
+    const no=[0,1,2,3,4].filter(e=>!x.xi.includes(e)&&!x.ji.includes(e));
+    return {t:`忌（从格） · ${elNames(x.ji)}`,p:[
+      ['是什么','忌，也叫忌神，是对这张盘不利、和喜用作对的五行。这张盘归了从格，忌照从格的书取：和所从的一方作对的、把日主扶起来的，都算忌。'],
+      ['这张盘',`「强弱」一页的「从格」一行把这张盘归${x.cong}。${CONG_XJ[x.cong].say()}。落在这张盘上，忌是${list(x.ji)}，喜用是${list(x.xi)}`+(no.length?`；${list(no)}书里没有列进喜或者忌，两边都不算。`:'。')],
+      ['照扶抑',`不归从格、照扶抑的话，这张盘算${TIER[x.fy.tier]}，忌会是${list(x.fy.ji)}，和这里不在一边。`],
+      ['注意','传统上说行忌神的运逆；这是这套体系内部的推演，没有证据表明它能预测人生。']]};
+  }
   return {t:x.ji?`忌（扶抑） · ${elNames(x.ji)}`:'忌（扶抑） · 不定',p:[
     ['是什么','忌，也叫忌神，是对这张盘不利、和喜用作对的五行。照扶抑一家：身弱时，泄它、耗它、克它的三行是忌，就是食神和伤官、正财和偏财、正官和七杀；身强时，帮它的两行是忌，就是正印和偏印、比肩和劫财。'],
     ['这张盘',x.ji?`照强弱计分，${xiWhy(x)}，所以忌是${list(x.ji)}，和喜用${list(x.xi)}正好分成两组。`
       :`照强弱计分，${HELP} ${x.help} 分，在 25 分和 30 分之间，扶抑取不了喜用，也就定不了忌。`],
-    ['依据','和喜用是同一条规则的两面，所据的《滴天髓》原文和别家的取法，见「喜用」的解释。'+(congNow().ok?'这张盘合「强弱」一页「从格」一行核对的条件，照从格的书，喜和忌正好对调。':'')],
+    ['依据','和喜用是同一条规则的两面，所据的《滴天髓》原文和别家的取法，见「喜用」的解释。'],
     ['注意','传统上说行忌神的运逆；这是这套体系内部的推演，没有证据表明它能预测人生。']]};
 }
 /* 喜忌一页的「喜用」：扶抑一家取的喜用，依据、这张盘的结果、行运、别家 */
 function xXi(){
   const x=xiNow(), de=gEl(DM), list=a=>a.map(e=>`${EL[e]}（${CAT[(e-de+5)%5][0]}）`).join('、');
+  if(x.cong){      // 归了从格的盘：照从格的书
+    const c=congNow(), no=[0,1,2,3,4].filter(e=>!x.xi.includes(e)&&!x.ji.includes(e));
+    return {t:`喜用（从格） · ${elNames(x.xi)}`,p:[
+      ['是什么','喜用是对这张盘有益、拿来作主的五行，和它作对的叫忌。取喜用的办法有好几家。这张盘归了从格，照从格的书取：不扶日主，顺着盘里最旺的一方。'],
+      ['依据',`《滴天髓》说${q('dts_jz')}，「从象」一节说${q('dts_cong')}，注里说${q('tc_cz')}。${CONG_XJ[x.cong].say()}。`],
+      ['这张盘',`「强弱」一页的「从格」一行把这张盘归${x.cong}`+(c.kind==='从旺'||c.kind==='从强'?'：年、月、时三个天干和四个地支的本气全是帮日主的字':`${c.tier==='假'?'（假从）':''}：帮日主的字只有 ${c.help} 分，日主没有根，月令也不帮`)+`。所以喜用是${list(x.xi)}，忌是${list(x.ji)}`+(no.length?`；${list(no)}书里没有列进喜或者忌，两边都不算。`:'。')],
+      ['行运',`大运流年选择器里每张小卡底下的条，看每一柱带来的分数里这里的喜用占几分。传统上说从格的盘行运顺着所从的一方读作顺，扶起日主的读作逆。`],
+      ['照扶抑',`不归从格、照扶抑的话，这张盘算${TIER[x.fy.tier]}（${HELP} ${x.help} 分），喜用会是${list(x.fy.xi)}，忌是${list(x.fy.ji)}，和这里不在一边。哪种盘算从格，各书宽严不一；页面认从格的三条和里面的几个数是照典籍的命例调的，书里没有给数，见「从格」一行的解释。归不归只差一两分的盘，两种取法都要看。`],
+      ['别家','格局一家从月令取用神，调候一家看季节取字，见「格局」一页的「格局参考」和「喜忌」一页的「调候参考」。'],
+      ['注意','五行能量是一种现代的计分，分值没有典籍出处；认从格的三条是页面定的。传统上说行喜用的运顺，行忌神的运逆；这是这套体系内部的推演，没有证据表明它能预测人生。']]};
+  }
   return {t:x.xi?`喜用（扶抑） · ${elNames(x.xi)}`:'喜用（扶抑） · 不定',p:[
     ['是什么','喜用是对这张盘有益、拿来作主的五行，和它作对的叫忌。取喜用的办法有好几家，这里照扶抑一家：日主弱就扶它，日主强就抑它。'],
     ['依据',`《滴天髓》「衰旺」一节的注：${q('dts_fy1')}。「体用」一节的注说得更细：${q('dts_fy2a')}；${q('dts_fy2b')}。生日主的正印、偏印和同类的比肩、劫财帮它；它所生的食神和伤官、它所克的正财和偏财、克它的正官和七杀泄它、耗它、克它，正好是强弱计分分的两组。`],
     ['这张盘',x.xi?`照强弱计分，${xiWhy(x)}，所以喜用是${list(x.xi)}，忌是${list(x.ji)}。`
       :`照强弱计分，${HELP} ${x.help} 分，在 25 分和 30 分之间。这种算法没有说这一段算强还是算弱，扶抑取不了，这里不定喜用。`+(yongNow().yong!==null||yongNow().pair?'下面的用神另照任铁樵讲势均力敌的一句取，见「用神」一项。':'')],
     ['行运',`《渊海子平》讲行运：${q('yh_yun1')}；${q('yh_yun2')}。大运流年选择器里每张小卡底下的条就是照这个意思，看每一柱带来的分数里喜用占几分。`],
-    ['别家',`扶抑之外还有别的取法，结果常常不一样。日主弱到极点时，《滴天髓》说${q('dts_jz')}，「从象」一节说${q('dts_cong')}：不再扶它，顺着最强的一方走，叫从格，喜忌和扶抑正好相反。这张盘合不合书里从格的条件，见「强弱」一页的「从格」一行。格局一家从月令取用神，调候一家看季节取字，见「格局」一页的「格局参考」和「喜忌」一页的「调候参考」。`],
+    ['别家',`扶抑之外还有别的取法，结果常常不一样。日主弱到极点时，《滴天髓》说${q('dts_jz')}，「从象」一节说${q('dts_cong')}：不再扶它，顺着最强的一方走，叫从格，喜忌和扶抑正好相反。「强弱」一页的「从格」一行归了从格的盘，页面的喜用照从格取；这张盘不归，见那一行。格局一家从月令取用神，调候一家看季节取字，见「格局」一页的「格局参考」和「喜忌」一页的「调候参考」。`],
     ['注意','强弱用的是一种现代的计分，分值没有典籍出处；合化照《千里命稿》改记，冲、刑、害、破没有算。喜用只照扶抑一家的规则走到这一步。传统上说行喜用的运顺，行忌神的运逆；这是这套体系内部的推演，没有证据表明它能预测人生。']]};
 }
 /* 宫位一栏里某一柱的五行能量 */
@@ -5188,13 +5323,15 @@ function xXe(i){
   if(!(i>=0&&i<5)) return null;
   const de=gEl(DM), r=(i-de+5)%5, E=EL[i], x=xiNow(), y=yongNow(), n=nlNow().sum[i], w=whereGod(g=>gEl(g)===i);
   if(i===de) w.unshift(`日干${DM}（日主自己）`);
-  const fy=x.xi?(x.xi.includes(i)?'喜用':'忌'):'';
+  const fy=x.xi?(x.xi.includes(i)?'喜用':!x.cong||x.ji.includes(i)?'忌':''):'';      // 从格的书没有说的那一类，两边都不算
   const role=y.yong!==null?(YONG_SHEN.find(([nm,f])=>(f?y.shen[f]:y.yong)===r)||[''])[0]:y.pair&&y.pair.includes(r)?'用神':'';
   const side=['和日主同类','泄日主','耗日主','克日主','生日主'][r];
-  return {t:[E,fy&&fy+'（扶抑）',role].filter(Boolean).join(' · '),p:[wxMean(i),
-    ['扶抑',x.xi?`照强弱计分，${xiWhy(x)}。`+(x.lean?`${E}${fy==='喜用'?'在取出来的喜用里':'不在里面，算忌'}。`:`身${x.tier}${x.tier==='弱'?'就扶它，帮日主的两行是喜用':'就抑它，泄它、耗它、克它的三行是喜用'}；${E}${side}，算${fy}。`)+'依据见「喜用」的解释。'
+  return {t:[E,fy&&fy+`（${XN()}）`,role].filter(Boolean).join(' · '),p:[wxMean(i),
+    x.cong?['从格',`这张盘归${x.cong}，喜用照从格的书取。${E}${side}，${fy?`算${fy}`:'书里没有列进喜或者忌，两边都不算'}。照扶抑的话它会算${x.fy.xi.includes(i)?'喜用':'忌'}。依据见「喜用」的解释。`]
+    :['扶抑',x.xi?`照强弱计分，${xiWhy(x)}。`+(x.lean?`${E}${fy==='喜用'?'在取出来的喜用里':'不在里面，算忌'}。`:`身${x.tier}${x.tier==='弱'?'就扶它，帮日主的两行是喜用':'就抑它，泄它、耗它、克它的三行是喜用'}；${E}${side}，算${fy}。`)+'依据见「喜用」的解释。'
       :'强弱计分在 25 分和 30 分之间，扶抑取不了喜用，也就说不上这一行是喜用还是忌。'],
     ['用神',y.yong!==null?`照任铁樵的注，这张盘的用神是${catEl(y.yong)}`+(role?`，${E}是${role}。${ysHuman(role,y.you)}`:'。')
+      :y.cong?`这张盘归${y.cong}，用神照从格取，是${y.pair.map(catEl).join('、')}，${E}${role?'在里面':'不在里面'}。从格的盘不分喜神、忌神。`
       :y.pair?`照任铁樵的注，这张盘的用神是${y.pair.map(catEl).join('、')}两类，${E}${role?'是其中一类':'不在里面'}。用神是两类的盘分不出喜神、忌神。`:'这张盘的用神不定。'],
     ['这张盘',`照「五行」一页的五行能量，${E} ${n} 分，五行平均各 12 分。`+(w.length?`盘里属${E}的字：${w.join('、')}。`:`盘里没有属${E}的字。`)]]};
 }
@@ -6081,7 +6218,7 @@ function renderYsMap(){
     meSet.add(u);
   }else if(y.pair){
     const ps=y.pair.map(k=>(de+k)%5);
-    [0,1,2,3,4].forEach(e=>{const isY=ps.includes(e); role[e]=isY?'用神':'其余'; xkey[e]=isY?'ys|用神':'xe|'+e; sub[e]=isY?'两类用神之一':EL[e]; if(isY) meSet.add(e);});
+    [0,1,2,3,4].forEach(e=>{const isY=ps.includes(e); role[e]=isY?'用神':'其余'; xkey[e]=isY?'ys|用神':'xe|'+e; sub[e]=isY?(y.cong?'从格的用神':'两类用神之一'):EL[e]; if(isY) meSet.add(e);});
   }else{
     [0,1,2,3,4].forEach(e=>{role[e]=EL[e]; xkey[e]='xe|'+e; sub[e]=sum[e]+' 分';});
   }
@@ -6091,6 +6228,7 @@ function renderYsMap(){
     +`</svg>`;
   $('note-ysmap').textContent=y.yong!==null
     ?`用神放在最上面，五行照相生的次序排成一圈：实线是相生，虚线是相克，箭头指向被生、被克的一方。圈旁边的小字是它和用神的关系，圈填多少照五行能量。点一个圈，看任铁樵的原文。`
+    :y.cong?`这张盘归${y.cong}，用神照从格取（${y.pair.map(k=>EL[(de+k)%5]).join('、')}），图里加粗标出这几行；从格的盘不分喜神、忌神、仇神、闲神。实线是相生，虚线是相克，圈填多少照五行能量。`
     :`这张盘照任铁樵的注取了两类用神（${y.pair.map(k=>EL[(de+k)%5]).join('、')}），图里加粗标出这两行；两类用神分不出喜神、忌神、仇神、闲神。实线是相生，虚线是相克，圈填多少照五行能量。`;
 }
 /* 六亲一页的六亲生克推演示意图：以日主为中心，按《渊海子平》的生克链路画出六亲位置和盘内有无 */
@@ -6407,8 +6545,8 @@ function renderSy(){
   $('sy').innerHTML=L.rows.map((r,i)=>tr(r,i>0)).join('')+tr(L.tot,false,'sum');
   // 图例：选择器小卡底下的条照哪一种看法（三个按钮：用神不定的盘不能照用神，两种相加要扶抑的喜用和用神都定了），算进去的几种五行；两种相加时两种各列一遍
   const off={fy:'',ys:yb0=>yb0.canYs?'':'这张盘的用神不定',sum:yb0=>yb0.canSum?'':x.xi?'这张盘的用神不定':'这张盘扶抑取不了喜用'};
-  const yb=yunBasis(), seg=`<span class="seg inl" role="group" aria-label="小卡底下的条照哪一种看法">${MAP_OPTS.yun.map(([v,l])=>{const t=off[v]&&off[v](yb);return `<button type="button" data-map="yun:${v}" aria-pressed="${yb.mode===v}"${t?` disabled title="${t}"`:''}>${l}</button>`;}).join('')}</span>`;
-  const chips=w=>w.map(e=>`<span class="${ELC[e]}"><i></i>${EL[e]}</span>`).join(''), lyXi=xb('x','xi','喜用（扶抑）'), lyYs=xb('x','ys|用神',yb.mode==='ys'?yb.name:yb.mode==='sum'?yb.parts[1].name:'用神和喜神');
+  const yb=yunBasis(), seg=`<span class="seg inl" role="group" aria-label="小卡底下的条照哪一种看法">${MAP_OPTS.yun.map(([v,l])=>{const t=off[v]&&off[v](yb);return `<button type="button" data-map="yun:${v}" aria-pressed="${yb.mode===v}"${t?` disabled title="${t}"`:''}>${v==='fy'&&x.cong?'从格的喜用':l}</button>`;}).join('')}</span>`;
+  const chips=w=>w.map(e=>`<span class="${ELC[e]}"><i></i>${EL[e]}</span>`).join(''), lyXi=xb('x','xi',`喜用（${XN()}）`), lyYs=xb('x','ys|用神',yb.mode==='ys'?yb.name:yb.mode==='sum'?yb.parts[1].name:'用神和喜神');
   const grp=h=>`<span class="lg-g">${h}</span>`;      // 名字和它的色块排在一起，窄屏换行时不拆开
   const what=yb.mode==='sum'?grp(lyXi+chips(yb.parts[0].want))+grp('<span>加上</span>'+lyYs+chips(yb.parts[1].want))
     :grp((yb.mode==='ys'?lyYs:x.xi?lyXi:'<span>不定喜用，画帮日主的</span>')+chips(yb.want));
@@ -6444,7 +6582,7 @@ function renderGjz(){
   const grp=(c,title)=>{const yes=r.list.filter(o=>o.c===c&&o.st!=='无'), no=r.list.filter(o=>o.c===c&&o.st==='无');
     return `<tr class="gjz-h"><th colspan="4" scope="colgroup">${title}</th></tr>`+yes.map(row).join('')+(no.length?`<tr class="gjz-no"><td colspan="4">这张盘没有：${no.map(o=>xb('x','gjz|'+o.n,o.n)).join('、')}</td></tr>`:'');};
   $('gjz').innerHTML=grp('成','书里算成格的')+grp('败','书里算败格的')
-    +`<tr class="gjz-no"><td colspan="4">${xb('x','kv|从格','从格')}在「强弱」一页另有一行，这张盘${congNow().ok?'合':'不合'}那一行核对的条件。</td></tr>`;
+    +`<tr class="gjz-no"><td colspan="4">${xb('x','kv|从格','从格')}在「强弱」一页另有一行，那一行把这张盘${congNow().ok?'归'+congNow().kind:'不归从格'}。</td></tr>`;
   $('note-gjz').innerHTML=paras(noteGjz());
 }
 /* 格局一页的成败救应表（标签「成败救应」下面）：照这张盘归的格（一个或两个），把「论用神成败救应」的各条按成、败、带忌、救应分四段列出来。
@@ -6485,16 +6623,17 @@ function renderXi(){
   const x=xiNow(), y=yongNow(), de=gEl(DM), els=a=>a.map(e=>`<span class="${ELC[e]} cx" data-x="xe|${e}" role="button" tabindex="0">${ic(e)}${EL[e]}</span>`).join('');      // 字块能点：这一行五行在两套取法里各是什么（xe|）
   const fy=x.xi?`<div class="qx"><span>${xb('x','xi','喜用')}</span><b>${els(x.xi)}</b></div><div class="qx"><span>${xb('x','ji','忌')}</span><b>${els(x.ji)}</b></div>`
     :`<div class="qx"><span>${xb('x','xi','喜用')}</span><b class="no">不定</b></div>`;
-  const fySub=`<p class="sub">${x.lean?`「强弱」一页的强弱计分 ${x.help} 分，在 25 分和 30 分之间，强弱居中，分不出该扶还是该抑。喜用照「用神」那一块${yongNow().pair?'取，其余三行算忌':'的用神和喜神取，忌照忌神和仇神取'}。`:x.xi?`照「强弱」一页的强弱计分，这张盘身${x.tier}（${HELP} ${x.help} 分）。扶抑一家说身弱扶它、身强抑它，喜用就是这样取的。`:`「强弱」一页的强弱计分在 25 分和 30 分之间，这种算法没有说这一段算强还是算弱，扶抑取不了喜用。`}${congNow().ok?'这张盘合「强弱」一页「从格」一行核对的条件，照从格的书，喜忌和这里正好相反。':''}${huaNow().gan.ok?'这张盘合「强弱」一页「合化」一行核对的化气格条件，照《千里命稿》化气格喜生助化神，和这里的扶抑不同；「用神」那一块照任铁樵以化神为体。':''}点「喜用」看依据和别家的取法。</p>`;
+  const fySub=x.cong?`<p class="sub">「强弱」一页的${xb('x','kv|从格','「从格」')}一行把这张盘归${x.cong}，喜用照从格取，不扶日主，顺着盘里最旺的一方：照书喜${congEl(CONG_XJ[x.cong].xi)}，忌${congEl(CONG_XJ[x.cong].ji)}。不归从格、照扶抑的话，这张盘算${TIER[x.fy.tier]}（${HELP} ${x.help} 分），喜用会是${elNames(x.fy.xi)}。点「喜用」看依据。</p>`
+    :`<p class="sub">${x.lean?`「强弱」一页的强弱计分 ${x.help} 分，在 25 分和 30 分之间，强弱居中，分不出该扶还是该抑。喜用照「用神」那一块${yongNow().pair?'取，其余三行算忌':'的用神和喜神取，忌照忌神和仇神取'}。`:x.xi?`照「强弱」一页的强弱计分，这张盘身${x.tier}（${HELP} ${x.help} 分）。扶抑一家说身弱扶它、身强抑它，喜用就是这样取的。`:`「强弱」一页的强弱计分在 25 分和 30 分之间，这种算法没有说这一段算强还是算弱，扶抑取不了喜用。`}${huaNow().gan.ok?'这张盘合「强弱」一页「合化」一行核对的化气格条件，照《千里命稿》化气格喜生助化神，和这里的扶抑不同；「用神」那一块照任铁樵以化神为体。':''}点「喜用」看依据和别家的取法。</p>`;
   // 用神那一块：用神、喜神、忌神、仇神、闲神各一格，字块是五行，底下写是哪两个十神。
   // 强弱未定、用神取了印和比劫两类的盘（y.pair）：一格里两种五行，分不出喜神、忌神，那几格不画
   const blk=(nm,k)=>`<div class="qx"><span>${xb('x','ys|'+nm,nm)}</span><b>${els([(de+k)%5])}</b><small>${CAT[k][0]}</small></div>`;
   const ys=y.yong!==null?YONG_SHEN.map(([nm,f],j)=>blk(nm,j?y.shen[f]:y.yong)).join('')
     :y.pair?`<div class="qx"><span>${xb('x','ys|用神','用神')}</span><b>${els(y.pair.map(k=>(de+k)%5))}</b><small>${y.pair.map(k=>CAT[k][0]).join('、')}</small></div>`
     :`<div class="qx"><span>${xb('x','ys|用神','用神')}</span><b class="no">不定</b></div>`;
-  const hf=huaFlip(), flipSub=hf&&hf.flip?`<p class="sub">这是合化改记以后的结果。不改记的话是${TIER[hf.a.tier]}（${hf.a.help} 分），喜用换成${elNames(hf.xa.xi)}：两种算法正相反，全看这一局算不算化，见「强弱」一页的「合化」一行。</p>`:'';
-  $('xi').innerHTML=`<div class="xi-g"><h4>扶抑的喜用和忌<small>照强弱计分：身弱扶它，身强抑它</small></h4><div class="xi-r">${fy}</div>${fySub}${flipSub}</div>`
-    +`<div class="xi-g"><h4>用神<small>照任铁樵《滴天髓阐微》的注，再分出喜神、忌神、仇神、闲神</small></h4><div class="xi-r">${ys}</div><p class="sub">${yongSay()}</p></div>`;
+  const hf=huaFlip(), flipSub=hf&&hf.flip?`<p class="sub">这是合化改记以后的结果。不改记的话是${TIER[hf.a.tier]}（${hf.a.help} 分），${x.cong?`照扶抑喜用是${elNames(hf.xa.xi)}，${congOf(DM,NATAL,false).ok?'':'也不归从格'}`:`喜用换成${elNames(hf.xa.xi)}：两种算法正相反`}，全看这一局算不算化，见「强弱」一页的「合化」一行。</p>`:'';
+  $('xi').innerHTML=`<div class="xi-g"><h4>${x.cong?'从格的喜用和忌<small>照「强弱」一页的「从格」一行：顺着盘里最旺的一方</small>':'扶抑的喜用和忌<small>照强弱计分：身弱扶它，身强抑它</small>'}</h4><div class="xi-r">${fy}</div>${fySub}${flipSub}</div>`
+    +`<div class="xi-g"><h4>用神<small>${y.cong?'这张盘归了从格，照从格取：喜的几类并列':'照任铁樵《滴天髓阐微》的注，再分出喜神、忌神、仇神、闲神'}</small></h4><div class="xi-r">${ys}</div><p class="sub">${yongSay()}</p></div>`;
 }
 /* 「强弱」一页最上面的四张卡片：得令、得地、得势、得气（数据在 text.js 的 sideFour）。每张是标题（点开看解释）、判语、一排小格子、一句话。
    小格子帮日主的（有根、帮扶、气盛）垫日主那一行五行的淡底，得令一张是旺相休囚死五格，日主落在哪一格就垫哪一格 */
